@@ -1,0 +1,18 @@
+# Project settings, read by Vercel when it deploys the webhook.
+
+[project]
+name = "tldr-daily"
+version = "1.0.0"
+description = "A Telegram news bot that helps you actually remember the news."
+requires-python = ">=3.12"
+# Keep this list the same as requirements.txt (GitHub Actions uses that one).
+# tests/test_config.py checks that they match.
+dependencies = [
+    "feedparser==6.0.14",
+    "requests==2.34.2",
+    "upstash-redis==1.10.0",
+]
+
+[tool.vercel]
+# Where the webhook's code starts: the `handler` in api/webhook.py.
+entrypoint = "api.webhook:handler"
