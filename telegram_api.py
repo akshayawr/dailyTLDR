@@ -6,6 +6,9 @@ request to api.telegram.org with our bot token, and Telegram delivers the
 message. Docs: https://core.telegram.org/bots/api#sendmessage
 """
 
+import html
+import re
+
 import requests
 
 TELEGRAM_MESSAGE_LIMIT = 4096  # Telegram rejects messages longer than this
@@ -20,8 +23,11 @@ def send_message(bot_token, chat_id, text, buttons=None):
 
         [[("🇸🇬 1", "https://..."), ("🇸🇬 2", "https://...")]]
     """
-    if len(text) > TELEGRAM_MESSAGE_LIMIT:
-        raise ValueError(f"Message is {len(text)} characters; Telegram's limit is {TELEGRAM_MESSAGE_LIMIT}.")
+    # Telegram only counts the text you actually see, not the HTML tags or
+    # link addresses, so we remove those before measuring.
+    visible_length = len(html.unescape(re.sub(r"<[^>]+>", "", text)))
+    if visible_length > TELEGRAM_MESSAGE_LIMIT:
+        raise ValueError(f"Message is {visible_length} characters; Telegram's limit is {TELEGRAM_MESSAGE_LIMIT}.")
 
     message = {
         "chat_id": chat_id,

@@ -6,10 +6,12 @@ What it does:
      skipping any it already sent in the last week.
   2. Formats them into one short message with "read more" buttons.
   3. Sends that message to you on Telegram, and remembers what it sent.
+  On Sundays, it also adds a recap of the week's biggest stories.
   If anything goes wrong, it sends you an alert instead.
 
 Run it yourself:
   - Preview only (prints the message, sends nothing):  DRY_RUN=1 python main.py
+  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python main.py
   - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python main.py
 """
 
@@ -20,10 +22,12 @@ from html import escape
 from feeds import HEADLINES_PER_SECTION, SINGAPORE_FEEDS, WORLD_FEEDS
 from history import add_today, load_history, recently_sent_titles, save_history
 from news import get_headlines
+from recap import week_in_review_section
 from telegram_api import send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"
+SUNDAY = 6  # Python numbers the weekdays from Monday = 0 to Sunday = 6
 
 
 def format_headline(number, headline):
@@ -57,7 +61,7 @@ def make_buttons(flag, headlines):
     return [(f"{flag} {i}", h["link"]) for i, h in enumerate(headlines, start=1)]
 
 
-def build_brief(today, skip_titles=()):
+def build_brief(today, history, include_recap=False):
     """
     Put the whole message together.
 
@@ -65,9 +69,10 @@ def build_brief(today, skip_titles=()):
     headlines that were included (so we can remember them).
 
     The brief is a list of sections joined together. To add a new feature
-    later (a quiz, a streak counter, a Sunday recap), write a function that
-    returns its text and add it to the `sections` list.
+    later (like a streak counter), write a function that returns its text
+    and add it to the `sections` list.
     """
+    skip_titles = recently_sent_titles(history)
     singapore, singapore_failed = get_headlines(SINGAPORE_FEEDS, HEADLINES_PER_SECTION, skip_titles)
     world, world_failed = get_headlines(WORLD_FEEDS, HEADLINES_PER_SECTION, skip_titles)
     all_headlines = singapore + world
@@ -78,11 +83,13 @@ def build_brief(today, skip_titles=()):
         format_section("🌍 World", world),
     ]
 
-    # Ideas for later:
-    # sections.append(quiz_section())          # question about yesterday's news
+    if include_recap:
+        recap = week_in_review_section(history, today.date())
+        if recap:
+            sections.append(recap)
+
+    # Idea for later:
     # sections.append(streak_section())        # "🔥 5-day streak!"
-    # if today.weekday() == 6:                 # 6 means Sunday
-    #     sections.append(week_in_review_section())
 
     footer = []
     if any(len(h["covered_by"]) > 1 for h in all_headlines):
@@ -117,8 +124,11 @@ def main():
     today = datetime.now(SINGAPORE_TIME)
     history = load_history(HISTORY_FILE)
 
+    # The recap goes out on Sundays. Setting RECAP=1 shows it on any day, for testing.
+    include_recap = today.weekday() == SUNDAY or bool(os.environ.get("RECAP"))
+
     if os.environ.get("DRY_RUN"):
-        brief, buttons, _ = build_brief(today, recently_sent_titles(history))
+        brief, buttons, _ = build_brief(today, history, include_recap)
         print(brief)
         print("\nButtons:", [[label for label, _ in row] for row in buttons])
         return
@@ -129,13 +139,13 @@ def main():
     chat_id = os.environ["TELEGRAM_CHAT_ID"]
 
     try:
-        brief, buttons, headlines = build_brief(today, recently_sent_titles(history))
+        brief, buttons, headlines = build_brief(today, history, include_recap)
         send_message(bot_token, chat_id, brief, buttons)
     except Exception as error:
         send_message(bot_token, chat_id, failure_alert(error))
         raise  # still fail the run, so it shows up red on GitHub
 
-    history = add_today(history, today.date(), [h["title"] for h in headlines])
+    history = add_today(history, today.date(), headlines)
     save_history(HISTORY_FILE, history)
     print("Brief sent!")
 

@@ -6,9 +6,15 @@ After each morning's run, GitHub Actions commits the updated file back to
 the repo, so tomorrow's run can read it. It looks like this:
 
     {
-      "2026-12-08": ["Headline one", "Headline two", ...],
+      "2026-12-08": [
+        {"title": "Headline one", "link": "https://...", "covered_by": ["CNA", "Straits Times"]},
+        ...
+      ],
       "2026-12-09": [...]
     }
+
+(Older history files stored just the title text for each headline, like
+"Headline one". The code below accepts both, so old files keep working.)
 """
 
 import json
@@ -27,16 +33,26 @@ def load_history(path):
 
 
 def recently_sent_titles(history):
-    """All the headlines sent in the remembered days, as one set."""
-    return {title for titles in history.values() for title in titles}
+    """All the headline titles sent in the remembered days, as one set."""
+    titles = set()
+    for sent in history.values():
+        for item in sent:
+            # Old history files stored plain titles; new ones store dictionaries.
+            titles.add(item if isinstance(item, str) else item["title"])
+    return titles
 
 
-def add_today(history, today, titles):
+def add_today(history, today, headlines):
     """
     Record today's headlines and forget anything older than DAYS_TO_REMEMBER.
     `today` is a date object. Returns the updated history.
     """
-    history[today.isoformat()] = titles
+    # Add to the day's list rather than replacing it, in case the bot runs
+    # more than once in a day (e.g. a manual test run after the morning one).
+    history.setdefault(today.isoformat(), []).extend(
+        {"title": h["title"], "link": h["link"], "covered_by": h["covered_by"]}
+        for h in headlines
+    )
     oldest_to_keep = today - timedelta(days=DAYS_TO_REMEMBER)
     return {day: sent for day, sent in history.items() if date.fromisoformat(day) > oldest_to_keep}
 
