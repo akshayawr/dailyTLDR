@@ -1,5 +1,5 @@
 """
-TL;DR Daily - the entry point. GitHub Actions runs this file every morning.
+TLDR Daily - the entry point. GitHub Actions runs this file every morning.
 
 What it does:
   1. Fetches the latest Singapore and world headlines from RSS feeds,
@@ -73,7 +73,7 @@ def build_brief(today, skip_titles=()):
     all_headlines = singapore + world
 
     sections = [
-        f"☀️ <b>TL;DR Daily</b> · {today:%A, %d %B %Y}",
+        f"☀️ <b>TLDR Daily</b> · {today:%A, %d %B %Y}",
         format_section("🇸🇬 Singapore", singapore),
         format_section("🌍 World", world),
     ]
@@ -103,7 +103,7 @@ def failure_alert(error):
     """A short message telling you the brief failed, with a link to the details."""
     # We only include the error's type (e.g. "ConnectionError"), not its full
     # text, because some errors contain the request URL - which has the bot token in it.
-    alert = f"⚠️ <b>TL;DR Daily failed today</b> ({type(error).__name__})."
+    alert = f"⚠️ <b>TLDR Daily failed today</b> ({type(error).__name__})."
 
     # GitHub Actions provides these, so we can link straight to the failed run's log.
     run_id = os.environ.get("GITHUB_RUN_ID")
