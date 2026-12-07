@@ -1,0 +1,36 @@
+# GitHub Actions workflow: tells GitHub's free servers to run main.py on a schedule.
+
+name: Daily Brief
+
+on:
+  # Run automatically every day.
+  # Cron times are in UTC. 7:30 AM Singapore (UTC+8) = 11:30 PM UTC the day before.
+  # Format: minute hour day-of-month month day-of-week
+  schedule:
+    - cron: "30 23 * * *"
+
+  # Also adds a "Run workflow" button on GitHub, for manual testing.
+  workflow_dispatch:
+
+jobs:
+  send-brief:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install libraries
+        run: pip install -r requirements.txt
+
+      - name: Send the brief
+        run: python main.py
+        env:
+          # Read from Settings > Secrets and variables > Actions on GitHub.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
