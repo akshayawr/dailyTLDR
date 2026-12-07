@@ -1,0 +1,137 @@
+"""
+Tests for bot.py: what the bot replies to messages and button taps.
+
+These use a fake database and a fake Telegram (see fakes.py), so we can
+check whole conversations without the internet or sending real messages.
+Run them with:  pytest
+"""
+
+from datetime import date
+
+import pytest
+
+import bot
+import storage
+from tests.fakes import FakeRedis, FakeTelegram
+
+OWNER = 111
+STRANGER = 999
+TODAY = date(2026, 12, 10)
+
+STORY = {"title": "Budget 2027 announced", "blurb": "Ministers unveiled new grants.",
+         "link": "https://example.com/budget", "covered_by": ["CNA", "Straits Times"]}
+
+
+@pytest.fixture
+def db():
+    return FakeRedis()
+
+
+@pytest.fixture
+def telegram(monkeypatch):
+    """Swap the real Telegram functions in bot.py for the fake ones."""
+    fake = FakeTelegram()
+    monkeypatch.setattr(bot, "send_message", fake.send_message)
+    monkeypatch.setattr(bot, "answer_button", fake.answer_button)
+    monkeypatch.setattr(bot, "today_in_singapore", lambda: TODAY)
+    return fake
+
+
+def message(text, chat_id=OWNER):
+    """A pretend Telegram update for a text message."""
+    return {"message": {"chat": {"id": chat_id}, "text": text}}
+
+
+def button_tap(data, chat_id=OWNER):
+    """A pretend Telegram update for a button tap."""
+    return {"callback_query": {"id": "tap-1", "data": data, "message": {"chat": {"id": chat_id}}}}
+
+
+def send(update, db):
+    bot.handle_update(update, db, "fake-token", str(OWNER))
+
+
+# --- Privacy --------------------------------------------------------------------
+
+def test_strangers_are_turned_away(db, telegram):
+    send(message("/today", chat_id=STRANGER), db)
+    assert telegram.sent == [(STRANGER, "🔒 TLDR Daily is private for now.", None)]
+
+
+# --- Commands -------------------------------------------------------------------
+
+def test_help_lists_the_commands(db, telegram):
+    send(message("/help"), db)
+    for name, _ in bot.COMMANDS:
+        assert f"/{name}" in telegram.last_text
+
+
+def test_unknown_commands_show_help(db, telegram):
+    send(message("/banana"), db)
+    assert telegram.last_text == bot.HELP_TEXT
+
+
+def test_today_resends_this_mornings_brief(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
+    send(message("/today"), db)
+    assert "Budget 2027 announced" in telegram.last_text
+
+
+def test_streak_with_no_takeaways(db, telegram):
+    send(message("/streak"), db)
+    assert "No streak yet" in telegram.last_text
+
+
+# --- Recall: answering a question ------------------------------------------------
+
+def test_answering_a_recall_question_saves_it_and_shows_the_summary(db, telegram):
+    storage.set_waiting(db, OWNER, {"kind": "recall", "headline": STORY})
+
+    send(message("The government gave out more grants"), db)
+
+    saved = storage.load_takeaways(db, OWNER)
+    assert saved[0]["text"] == "The government gave out more grants"
+    assert saved[0]["date"] == "2026-12-10"
+    assert "Ministers unveiled new grants." in telegram.last_text
+    assert "1-day streak" in telegram.last_text
+    assert storage.get_waiting(db, OWNER) is None  # the question is answered
+
+
+def test_text_when_nothing_was_asked_gets_a_hint(db, telegram):
+    send(message("hello"), db)
+    assert storage.load_takeaways(db, OWNER) == []
+    assert "/help" in telegram.last_text
+
+
+def test_skip_button_clears_the_question(db, telegram):
+    storage.set_waiting(db, OWNER, {"kind": "recall", "headline": STORY})
+
+    send(button_tap("skip"), db)
+
+    assert storage.get_waiting(db, OWNER) is None
+    assert telegram.button_answers == ["No worries, skipped 👍"]
+
+
+# --- Picking a story to read properly -------------------------------------------
+
+def test_pick_button_offers_todays_stories(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [STORY, STORY], "failed": []})
+
+    send(button_tap("pick"), db)
+
+    labels = [[b["text"] for b in row] for row in telegram.last_buttons]
+    assert labels == [["🇸🇬 1"], ["🌍 1", "🌍 2"]]
+
+
+def test_choosing_a_story_saves_the_pick(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
+
+    send(button_tap("pick:singapore:0"), db)
+
+    assert storage.load_pick(db, OWNER, TODAY.isoformat())["title"] == "Budget 2027 announced"
+    assert "9 PM" in telegram.last_text
+
+
+def test_choosing_a_story_from_an_expired_brief(db, telegram):
+    send(button_tap("pick:world:2"), db)
+    assert "expired" in telegram.last_text

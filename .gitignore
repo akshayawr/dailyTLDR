@@ -8,3 +8,6 @@ venv/
 
 # Local secrets - never commit these!
 .env
+
+# Vercel's local project link
+.vercel/

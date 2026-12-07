@@ -1,0 +1,101 @@
+"""
+Saves and loads the bot's data in an Upstash Redis database.
+
+Redis is a simple database that stores values under names called "keys",
+a bit like a giant Python dictionary that lives on the internet. Both the
+daily GitHub jobs and the Vercel webhook connect to the same database, which
+is how they share information (like which story you picked to read).
+
+The keys we use:
+    brief:2026-12-08        today's headlines (kept for 3 days)
+    pick:<chat>:2026-12-08  the story you chose to read properly that day
+    waiting:<chat>          the question the bot is waiting for you to answer
+    takeaways:<chat>        everything you've written, newest first
+
+Every function takes `db` (the database connection) as its first argument.
+That lets the tests pass in a pretend database instead of a real one.
+"""
+
+import json
+import os
+
+from upstash_redis import Redis
+
+ONE_DAY = 24 * 60 * 60  # in seconds
+THREE_DAYS = 3 * ONE_DAY
+MAX_TAKEAWAYS = 1000
+
+
+def connect():
+    """
+    Connect to the database, using the address and password from the
+    environment. Returns None if they aren't set (e.g. a local preview),
+    so the bot can still send the brief without the extra features.
+    """
+    # Vercel's Upstash integration may name these either way, so accept both.
+    url = os.environ.get("UPSTASH_REDIS_REST_URL") or os.environ.get("KV_REST_API_URL")
+    token = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or os.environ.get("KV_REST_API_TOKEN")
+    if not url or not token:
+        return None
+    return Redis(url=url, token=token, allow_telemetry=False)
+
+
+# Redis stores text, so we turn Python lists/dicts into JSON text to save them,
+# and back again when loading.
+
+def _save(db, key, value, expires_in):
+    db.set(key, json.dumps(value, ensure_ascii=False), ex=expires_in)
+
+
+def _load(db, key):
+    raw = db.get(key)
+    return json.loads(raw) if raw else None
+
+
+# --- Today's brief ------------------------------------------------------------
+
+def save_brief(db, day, brief_headlines):
+    _save(db, f"brief:{day}", brief_headlines, THREE_DAYS)
+
+
+def load_brief(db, day):
+    return _load(db, f"brief:{day}")
+
+
+# --- The story you picked to read properly -----------------------------------
+
+def save_pick(db, chat_id, day, headline):
+    _save(db, f"pick:{chat_id}:{day}", headline, THREE_DAYS)
+
+
+def load_pick(db, chat_id, day):
+    return _load(db, f"pick:{chat_id}:{day}")
+
+
+# --- The question the bot is waiting for you to answer -----------------------
+
+def set_waiting(db, chat_id, question):
+    """`question` is a dict like {"kind": "recall", "headline": {...}}"""
+    _save(db, f"waiting:{chat_id}", question, ONE_DAY)
+
+
+def get_waiting(db, chat_id):
+    return _load(db, f"waiting:{chat_id}")
+
+
+def clear_waiting(db, chat_id):
+    db.delete(f"waiting:{chat_id}")
+
+
+# --- Your takeaways (the journal) --------------------------------------------
+
+def add_takeaway(db, chat_id, takeaway):
+    """`takeaway` is a dict like {"date": "2026-12-08", "title": ..., "text": ...}"""
+    key = f"takeaways:{chat_id}"
+    db.lpush(key, json.dumps(takeaway, ensure_ascii=False))  # add to the front
+    db.ltrim(key, 0, MAX_TAKEAWAYS - 1)                      # keep the newest 1000
+
+
+def load_takeaways(db, chat_id):
+    """All your takeaways, newest first."""
+    return [json.loads(raw) for raw in db.lrange(f"takeaways:{chat_id}", 0, MAX_TAKEAWAYS - 1)]

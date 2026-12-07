@@ -1,12 +1,13 @@
 """
-TLDR Daily - the entry point. GitHub Actions runs this file every morning.
+TLDR Daily - the morning job. GitHub Actions runs this file every day at 7:30 AM.
 
 What it does:
   1. Fetches the latest Singapore and world headlines from RSS feeds,
      skipping any it already sent in the last week.
-  2. Formats them into one short message with "read more" buttons.
-  3. Sends that message to you on Telegram, and remembers what it sent.
-  On Sundays, it also adds a recap of the week's biggest stories.
+  2. Sends them as one short message with "read more" buttons, plus a
+     button to pick one story to read properly.
+  3. Asks what you remember about yesterday's biggest story.
+  On Sundays, it also adds a recap of the week and your takeaways.
   If anything goes wrong, it sends you an alert instead.
 
 Run it yourself:
@@ -17,93 +18,20 @@ Run it yourself:
 
 import os
 from datetime import datetime, timedelta, timezone
-from html import escape
 
-from feeds import HEADLINES_PER_SECTION, SINGAPORE_FEEDS, WORLD_FEEDS
+import storage
+from brief import all_headlines, fetch_brief_headlines, format_brief
 from history import add_today, load_history, recently_sent_titles, save_history
-from news import get_headlines
 from recap import week_in_review_section
+from reflection import (choose_recall_story, journal_section, recall_question,
+                        skip_button, streak_line)
 from telegram_api import send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"
 SUNDAY = 6  # Python numbers the weekdays from Monday = 0 to Sunday = 6
 
-
-def format_headline(number, headline):
-    """Format one headline as a few lines of Telegram-friendly HTML."""
-    # escape() turns characters like < and & into safe codes, so a headline
-    # containing them can't break Telegram's HTML formatting.
-    title = escape(headline["title"], quote=False)
-
-    # 🔥 marks a story that more than one outlet is covering.
-    if len(headline["covered_by"]) > 1:
-        title = "🔥 " + title
-
-    lines = [f"{number}. <b>{title}</b>"]
-    if headline["blurb"]:
-        lines.append(f"<i>{escape(headline['blurb'], quote=False)}</i>")
-    lines.append(f"— {' · '.join(headline['covered_by'])}")
-    return "\n".join(lines)
-
-
-def format_section(heading, headlines):
-    """Build one section of the brief, e.g. the Singapore headlines."""
-    if not headlines:
-        return f"<b>{heading}</b>\nCouldn't load headlines today."
-
-    lines = [format_headline(i, h) for i, h in enumerate(headlines, start=1)]
-    return f"<b>{heading}</b>\n\n" + "\n\n".join(lines)
-
-
-def make_buttons(flag, headlines):
-    """One row of "read more" buttons for a section: [🇸🇬 1] [🇸🇬 2] [🇸🇬 3]"""
-    return [(f"{flag} {i}", h["link"]) for i, h in enumerate(headlines, start=1)]
-
-
-def build_brief(today, history, include_recap=False):
-    """
-    Put the whole message together.
-
-    Returns three things: the message text, the buttons, and the list of
-    headlines that were included (so we can remember them).
-
-    The brief is a list of sections joined together. To add a new feature
-    later (like a streak counter), write a function that returns its text
-    and add it to the `sections` list.
-    """
-    skip_titles = recently_sent_titles(history)
-    singapore, singapore_failed = get_headlines(SINGAPORE_FEEDS, HEADLINES_PER_SECTION, skip_titles)
-    world, world_failed = get_headlines(WORLD_FEEDS, HEADLINES_PER_SECTION, skip_titles)
-    all_headlines = singapore + world
-
-    sections = [
-        f"☀️ <b>TLDR Daily</b> · {today:%A, %d %B %Y}",
-        format_section("🇸🇬 Singapore", singapore),
-        format_section("🌍 World", world),
-    ]
-
-    if include_recap:
-        recap = week_in_review_section(history, today.date())
-        if recap:
-            sections.append(recap)
-
-    # Idea for later:
-    # sections.append(streak_section())        # "🔥 5-day streak!"
-
-    footer = []
-    if any(len(h["covered_by"]) > 1 for h in all_headlines):
-        footer.append("🔥 = covered by multiple outlets")
-    failed = singapore_failed + world_failed
-    if failed:
-        footer.append(f"⚠️ Couldn't reach: {', '.join(failed)}")
-    if footer:
-        sections.append("<i>" + "\n".join(footer) + "</i>")
-
-    buttons = [make_buttons("🇸🇬", singapore), make_buttons("🌍", world)]
-    buttons = [row for row in buttons if row]  # drop empty rows
-
-    return "\n\n".join(sections), buttons, all_headlines
+PICK_BUTTON = [{"text": "📖 Pick one to read properly", "callback_data": "pick"}]
 
 
 def failure_alert(error):
@@ -120,33 +48,77 @@ def failure_alert(error):
     return alert
 
 
+def build_morning_brief(today, history, takeaways, include_recap):
+    """Fetch the news and build the message. Returns (headlines, text, buttons)."""
+    headlines = fetch_brief_headlines(recently_sent_titles(history))
+
+    extra_sections = []
+    if include_recap:
+        extra_sections.append(week_in_review_section(history, today))
+        extra_sections.append(journal_section(takeaways, today))
+    extra_sections.append(streak_line(takeaways, today))
+
+    text, buttons = format_brief(today, headlines, extra_sections)
+    return headlines, text, buttons
+
+
+def send_recall_question(db, bot_token, chat_id, history, today):
+    """Ask what you remember about yesterday's biggest story."""
+    yesterday = today - timedelta(days=1)
+    picked = storage.load_pick(db, chat_id, yesterday.isoformat())
+    story = choose_recall_story(
+        history.get(yesterday.isoformat(), []),
+        picked_title=picked["title"] if picked else None,
+    )
+    if not story:
+        return
+
+    send_message(bot_token, chat_id, recall_question(story), skip_button())
+    # Remember what we asked, so the webhook knows what your reply is about.
+    storage.set_waiting(db, chat_id, {"kind": "recall", "headline": story})
+
+
 def main():
-    today = datetime.now(SINGAPORE_TIME)
+    now = datetime.now(SINGAPORE_TIME)
+    today = now.date()
     history = load_history(HISTORY_FILE)
 
     # The recap goes out on Sundays. Setting RECAP=1 shows it on any day, for testing.
     include_recap = today.weekday() == SUNDAY or bool(os.environ.get("RECAP"))
 
+    # The database is optional: without it, you still get the brief,
+    # just without the pick button, recall question, streak and journal.
+    db = storage.connect()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    takeaways = storage.load_takeaways(db, chat_id) if db else []
+
     if os.environ.get("DRY_RUN"):
-        brief, buttons, _ = build_brief(today, history, include_recap)
-        print(brief)
-        print("\nButtons:", [[label for label, _ in row] for row in buttons])
+        _, text, buttons = build_morning_brief(today, history, takeaways, include_recap)
+        print(text)
+        print("\nButtons:", [[button["text"] for button in row] for row in buttons])
         return
 
     # These come from GitHub Secrets (or your terminal when testing).
     # They are never written in the code.
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
-    chat_id = os.environ["TELEGRAM_CHAT_ID"]
 
     try:
-        brief, buttons, headlines = build_brief(today, history, include_recap)
-        send_message(bot_token, chat_id, brief, buttons)
+        headlines, text, buttons = build_morning_brief(today, history, takeaways, include_recap)
+        if db:
+            buttons.append(PICK_BUTTON)
+        send_message(bot_token, chat_id, text, buttons)
+
+        history = add_today(history, today, all_headlines(headlines))
+        save_history(HISTORY_FILE, history)
+
+        if db:
+            # Save today's headlines so the webhook can use them (for /today and picking).
+            storage.save_brief(db, today.isoformat(), headlines)
+            send_recall_question(db, bot_token, chat_id, history, today)
     except Exception as error:
         send_message(bot_token, chat_id, failure_alert(error))
         raise  # still fail the run, so it shows up red on GitHub
 
-    history = add_today(history, today.date(), headlines)
-    save_history(HISTORY_FILE, history)
     print("Brief sent!")
 
 

@@ -7,7 +7,8 @@ the repo, so tomorrow's run can read it. It looks like this:
 
     {
       "2026-12-08": [
-        {"title": "Headline one", "link": "https://...", "covered_by": ["CNA", "Straits Times"]},
+        {"title": "Headline one", "blurb": "...", "link": "https://...",
+         "covered_by": ["CNA", "Straits Times"]},
         ...
       ],
       "2026-12-09": [...]
@@ -50,7 +51,7 @@ def add_today(history, today, headlines):
     # Add to the day's list rather than replacing it, in case the bot runs
     # more than once in a day (e.g. a manual test run after the morning one).
     history.setdefault(today.isoformat(), []).extend(
-        {"title": h["title"], "link": h["link"], "covered_by": h["covered_by"]}
+        {"title": h["title"], "blurb": h["blurb"], "link": h["link"], "covered_by": h["covered_by"]}
         for h in headlines
     )
     oldest_to_keep = today - timedelta(days=DAYS_TO_REMEMBER)

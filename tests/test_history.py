@@ -7,7 +7,7 @@ from history import add_today, load_history, recently_sent_titles, save_history
 
 def headline(title):
     """Make a fake headline for testing."""
-    return {"title": title, "link": "https://example.com", "source": "CNA", "covered_by": ["CNA"]}
+    return {"title": title, "blurb": "", "link": "https://example.com", "source": "CNA", "covered_by": ["CNA"]}
 
 
 def test_missing_history_file_means_empty_history(tmp_path):

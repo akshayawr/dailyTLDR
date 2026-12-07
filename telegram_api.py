@@ -1,9 +1,9 @@
 """
-Sends messages to Telegram.
+Talks to Telegram.
 
 Telegram bots are controlled through a simple web API: we send an HTTPS
-request to api.telegram.org with our bot token, and Telegram delivers the
-message. Docs: https://core.telegram.org/bots/api#sendmessage
+request to api.telegram.org with our bot token and the name of a "method"
+(like sendMessage), and Telegram does it. Docs: https://core.telegram.org/bots/api
 """
 
 import html
@@ -14,14 +14,28 @@ import requests
 TELEGRAM_MESSAGE_LIMIT = 4096  # Telegram rejects messages longer than this
 
 
+def call(bot_token, method, data):
+    """Call any Telegram Bot API method and return Telegram's answer."""
+    url = f"https://api.telegram.org/bot{bot_token}/{method}"
+    response = requests.post(url, json=data, timeout=30)
+
+    # If Telegram says something went wrong (bad token, wrong chat ID...),
+    # stop with a clear error message so we notice it.
+    if not response.ok:
+        raise RuntimeError(f"Telegram error {response.status_code}: {response.text}")
+    return response.json()["result"]
+
+
 def send_message(bot_token, chat_id, text, buttons=None):
     """
     Send `text` (formatted with simple HTML like <b>bold</b>) to a Telegram chat.
 
-    `buttons` is optional: a list of rows, where each row is a list of
-    (label, url) pairs. They appear as tappable buttons under the message:
+    `buttons` is optional: a list of rows, where each row is a list of buttons.
+    They appear as tappable buttons under the message. A button either opens
+    a link, or sends a hidden message ("callback data") back to the bot:
 
-        [[("🇸🇬 1", "https://..."), ("🇸🇬 2", "https://...")]]
+        [[{"text": "🇸🇬 1", "url": "https://..."}],
+         [{"text": "Skip", "callback_data": "skip"}]]
     """
     # Telegram only counts the text you actually see, not the HTML tags or
     # link addresses, so we remove those before measuring.
@@ -37,17 +51,17 @@ def send_message(bot_token, chat_id, text, buttons=None):
     }
     if buttons:
         # Telegram calls buttons under a message an "inline keyboard".
-        message["reply_markup"] = {
-            "inline_keyboard": [
-                [{"text": label, "url": url} for label, url in row]
-                for row in buttons
-            ]
-        }
+        message["reply_markup"] = {"inline_keyboard": buttons}
 
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    response = requests.post(url, json=message, timeout=30)
+    return call(bot_token, "sendMessage", message)
 
-    # If Telegram says something went wrong (bad token, wrong chat ID...),
-    # stop with a clear error message so we notice it in GitHub Actions.
-    if not response.ok:
-        raise RuntimeError(f"Telegram error {response.status_code}: {response.text}")
+
+def answer_button(bot_token, callback_query_id, text=None):
+    """
+    Tell Telegram we've handled a button tap. Without this, the button shows
+    a loading spinner for a while. `text` pops up briefly at the top of the chat.
+    """
+    data = {"callback_query_id": callback_query_id}
+    if text:
+        data["text"] = text
+    return call(bot_token, "answerCallbackQuery", data)

@@ -1,0 +1,37 @@
+# Run this once (Actions > Set up webhook > Run workflow) after deploying to Vercel.
+# It tells Telegram where the webhook lives and sets the bot's command menu.
+
+name: Set up webhook
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Your Vercel address, e.g. https://daily-tldr.vercel.app"
+        required: true
+        type: string
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install libraries
+        run: pip install -r requirements.txt
+
+      - name: Register the webhook with Telegram
+        run: python setup_webhook.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          # Passed in as an environment variable (not pasted into the command)
+          # so that whatever is typed in the box can't run as a shell command.
+          WEBHOOK_URL: ${{ inputs.url }}

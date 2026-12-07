@@ -3,73 +3,93 @@
 [![Tests](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml)
 [![Daily Brief](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml)
 
-A Telegram bot that sends me a short current-affairs brief every morning at 7:30 AM (Singapore time). It has 3 Singapore headlines and 3 world headlines, each with a one-line summary and a button to read the full article.
+A Telegram bot that sends me a short Singapore and world news brief every morning, and then helps me actually **remember** it.
 
 ## Why I built it
 
-I wanted to stay up to date on Singapore and world news **without** relying on social media feeds, which are noisy, algorithm-driven and easy to lose time in. Rather than relying on myself to remember to check the news, the news comes to me: six stories, under two minutes to read, then on with my day.
+I wanted to stay up to date on the news **without** social media feeds, which are noisy, algorithm-driven and easy to lose time in. So the news comes to me: six stories at 7:30 AM, under two minutes to read.
+
+But I noticed a second problem: skimming a headline *feels* like knowing the news, yet a day later you can't say what the story was about. So TLDR Daily is designed against headline-skimming. It asks me to put stories into my own words, a technique called retrieval practice that is one of the best-studied ways to make information stick. There's no scoring and no right or wrong. It just asks, I answer, and it shows me the real summary to compare.
 
 ## Features
 
-- **🔥 Top-story detection:** a story reported by several outlets is probably the most important, so the bot compares headlines across sources by their key words. Stories with multiple outlets go first and are marked 🔥, even when each outlet words its headline differently.
-- **No repeats:** the bot remembers what it sent over the past 7 days, stored as a JSON file that the workflow commits back to the repo, and never sends the same headline twice.
-- **📅 Sunday recap:** every Sunday the brief ends with the week's 5 biggest stories, chosen from the bot's own history by how many outlets covered them, with the same story shown only once even if its headline changed during the week.
-- **Balanced sources:** headlines alternate between outlets, and near-duplicate stories are shown only once.
-- **Resilient:** if one news feed is down, the brief still goes out using the others, with a note saying which source was unreachable.
-- **Failure alerts:** if a run fails, the bot sends me a Telegram alert linking to the error log, so I'm not left without a brief and no idea why. The alert deliberately leaves out error details, which can contain the bot token.
-- **$0 to run:** free public RSS feeds, free GitHub Actions scheduling, no paid APIs, no server.
-- **Secrets stay secret:** the bot token and chat ID live in encrypted GitHub Secrets, never in the code.
+**The morning brief (7:30 AM)**
+- 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, Reuters), each with a one-line summary and a read-more button.
+- **🔥 Top-story detection:** a story reported by several outlets is probably the most important, so the bot compares headlines across sources by their key words. Stories with multiple outlets go first, even when each outlet words its headline differently.
+- **No repeats:** headlines sent in the past 7 days are never sent again.
+- **📅 Sunday recap:** the week's 5 biggest stories, plus everything I wrote that week.
+
+**Making it stick**
+- **🧠 Recall:** each morning the bot asks what I remember about yesterday's biggest story. I reply in a line, and it shows the real summary so I can compare.
+- **📖 Deep read:** I pick one story to read properly. At 9 PM the bot asks me to sum it up in one line. One story understood beats six glanced at.
+- **📓 Journal:** every takeaway is saved. `/journal` shows recent ones.
+- **✍️ Streak:** a day counts when I write a takeaway, not when I tap a button, so the streak measures understanding rather than opening the app.
+
+**Commands:** `/today` · `/sg` · `/world` · `/streak` · `/journal` · `/help`
+
+**Engineering**
+- **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
+- **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
+- **Resilient:** if a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
+- **Tested:** 50 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
 ```
-GitHub Actions (daily cron, 7:30 AM SGT)
-        │
-        ▼
-main.py ──► news.py ──► RSS feeds (CNA, Straits Times, BBC, Reuters)
-   │          fetch → clean HTML → 1-line blurbs → mix sources
-   │          → detect multi-outlet stories → rank → skip already-sent
-   │
-   ├──► history.py ──► data/sent_history.json (committed back to the repo)
-   ├──► recap.py   ──► Sundays: week's top stories from the history
-   │
-   ▼
-telegram_api.py ──► Telegram Bot API ──► 📱 message + "read more" buttons
+         GitHub Actions (scheduled)                          Vercel (serverless)
+ ┌──────────────────────────────────────────┐     ┌──────────────────────────────────────┐
+ │ 7:30 AM  main.py                         │     │ api/webhook.py ◄── Telegram calls    │
+ │   RSS feeds → rank → brief + recall Q    │     │   verify secret → bot.py             │
+ │ 9:00 PM  evening.py                      │     │   commands · takeaways · buttons     │
+ │   deep-read check-in                     │     └──────────────────┬───────────────────┘
+ └────────────┬──────────────────┬──────────┘                        │
+              │                  │                                   │
+              ▼                  ▼                                   ▼
+  data/sent_history.json    Upstash Redis  ◄─────────────────────────┘
+  (committed to the repo)   today's brief · your pick · pending question · journal
 ```
+
+- **GitHub Actions** runs the scheduled jobs: no server, nothing to keep on.
+- **Vercel** hosts the webhook, which only runs when a message arrives.
+- **Upstash Redis** is the shared memory between the two.
 
 ## Tech
 
-Python 3.12 · `feedparser` · `requests` · `pytest` · Telegram Bot API · GitHub Actions (scheduled jobs and CI)
+Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Telegram Bot API · GitHub Actions (cron and CI) · Vercel serverless functions · Upstash Redis
 
 ## Project structure
 
 | File | What it does |
 |------|--------------|
-| `main.py` | Entry point: builds the brief, sends it, alerts on failure |
-| `feeds.py` | The list of RSS sources (edit here to change sources) |
+| `main.py` | Morning job: brief, pick button, recall question |
+| `evening.py` | Evening job: deep-read check-in |
+| `api/webhook.py` | The web address Telegram calls; checks the secret, then hands off to `bot.py` |
+| `bot.py` | Replies to commands, takeaways and button taps |
+| `brief.py` | Fetches and formats the brief |
 | `news.py` | Downloads feeds, cleans text, detects shared stories, ranks headlines |
-| `history.py` | Remembers recently sent headlines |
-| `recap.py` | Builds the Sunday "week in review" |
-| `telegram_api.py` | Sends messages and buttons through the Telegram Bot API |
-| `tests/` | Automated tests (run on every push by GitHub Actions) |
-| `.github/workflows/daily-brief.yml` | The daily schedule |
-| `.github/workflows/tests.yml` | Runs the tests on every push |
+| `reflection.py` | Recall, streak and journal logic (no internet or database, easy to test) |
+| `recap.py` | The Sunday week in review |
+| `storage.py` | Reads and writes Upstash Redis |
+| `history.py` | Remembers recently sent headlines (JSON in the repo) |
+| `telegram_api.py` | Talks to the Telegram Bot API |
+| `feeds.py` | The list of RSS sources |
+| `setup_webhook.py` | One-time: registers the webhook and command menu with Telegram |
+| `tests/` | Automated tests, run on every push |
 
 ## Run it locally
 
 ```bash
 pip install -r requirements-dev.txt
-DRY_RUN=1 python main.py          # preview the message without sending
+DRY_RUN=1 python main.py          # preview the brief without sending
 RECAP=1 DRY_RUN=1 python main.py  # preview with the Sunday recap
 pytest                            # run the tests
 ```
 
 ## Roadmap
 
-- [x] Read-more buttons, top-story ranking, no repeats, failure alerts, automated tests
+- [x] Daily brief with read-more buttons, top-story ranking, no repeats, failure alerts, tests
 - [x] Sunday "week in review" recap
-- [ ] Interactive commands (`/today`, `/sg`, `/world`) via a webhook
-- [ ] Reading streak counter
+- [x] Interactive commands via a webhook
+- [x] Recall questions, deep reads, journal and streak
+- [ ] 🧵 Developing stories: link today's update to earlier days of the same story
 - [ ] Let anyone subscribe
-
-The brief is built from a list of independent sections (`build_brief()` in `main.py`), so each new feature can be added as a section without changing the existing code.
