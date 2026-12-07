@@ -1,7 +1,7 @@
 """
 Builds the brief: fetching the headlines and turning them into a Telegram message.
 
-Both the morning job (main.py) and the bot's /today command (bot.py) use this,
+Both the morning job (morning.py) and the bot's /today command (bot.py) use this,
 so the brief looks the same wherever it comes from.
 """
 

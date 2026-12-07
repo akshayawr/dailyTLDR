@@ -11,9 +11,9 @@ What it does:
   If anything goes wrong, it sends you an alert instead.
 
 Run it yourself:
-  - Preview only (prints the message, sends nothing):  DRY_RUN=1 python main.py
-  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python main.py
-  - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python main.py
+  - Preview only (prints the message, sends nothing):  DRY_RUN=1 python morning.py
+  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python morning.py
+  - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python morning.py
 """
 
 import os

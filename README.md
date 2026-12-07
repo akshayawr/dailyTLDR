@@ -38,7 +38,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 ```
          GitHub Actions (scheduled)                          Vercel (serverless)
  ┌──────────────────────────────────────────┐     ┌──────────────────────────────────────┐
- │ 7:30 AM  main.py                         │     │ api/webhook.py ◄── Telegram calls    │
+ │ 7:30 AM  morning.py                      │     │ api/webhook.py ◄── Telegram calls    │
  │   RSS feeds → rank → brief + recall Q    │     │   verify secret → bot.py             │
  │ 9:00 PM  evening.py                      │     │   commands · takeaways · buttons     │
  │   deep-read check-in                     │     └──────────────────┬───────────────────┘
@@ -61,7 +61,7 @@ Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Tele
 
 | File | What it does |
 |------|--------------|
-| `main.py` | Morning job: brief, pick button, recall question |
+| `morning.py` | Morning job: brief, pick button, recall question |
 | `evening.py` | Evening job: deep-read check-in |
 | `api/webhook.py` | The web address Telegram calls; checks the secret, then hands off to `bot.py` |
 | `bot.py` | Replies to commands, takeaways and button taps |
@@ -80,9 +80,9 @@ Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Tele
 
 ```bash
 pip install -r requirements-dev.txt
-DRY_RUN=1 python main.py          # preview the brief without sending
-RECAP=1 DRY_RUN=1 python main.py  # preview with the Sunday recap
-pytest                            # run the tests
+DRY_RUN=1 python morning.py          # preview the brief without sending
+RECAP=1 DRY_RUN=1 python morning.py  # preview with the Sunday recap
+pytest                               # run the tests
 ```
 
 ## Roadmap

@@ -1,9 +1,9 @@
-"""Tests for the message formatting in brief.py and main.py. Run them with:  pytest"""
+"""Tests for the message formatting in brief.py and morning.py. Run them with:  pytest"""
 
 from datetime import date
 
 from brief import format_brief, format_headline
-from main import failure_alert
+from morning import failure_alert
 
 
 def headline(title, *outlets, blurb=""):
