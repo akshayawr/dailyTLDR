@@ -12,6 +12,10 @@ on:
   # Also adds a "Run workflow" button on GitHub, for manual testing.
   workflow_dispatch:
 
+# Allows this workflow to commit the updated history file back to the repo.
+permissions:
+  contents: write
+
 jobs:
   send-brief:
     runs-on: ubuntu-latest
@@ -34,3 +38,14 @@ jobs:
           # Read from Settings > Secrets and variables > Actions on GitHub.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+      # Save which headlines were sent, so tomorrow's brief doesn't repeat them.
+      # This daily commit also stops GitHub from pausing the schedule after 60 quiet days.
+      - name: Save sent-headline history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sent_history.json
+          git commit -m "Update sent-headline history" || echo "Nothing to save"
+          git pull --rebase
+          git push

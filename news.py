@@ -1,10 +1,11 @@
 """
-Fetches headlines from RSS feeds and tidies them up.
+Fetches headlines from RSS feeds, tidies them up, and picks the best ones.
 
-The main function here is get_headlines(). It takes a list of feeds and
-returns a list of headlines, where each headline is a dictionary like:
+The main function here is get_headlines(). It returns a list of headlines,
+where each headline is a dictionary like:
 
-    {"title": "...", "blurb": "...", "link": "https://...", "source": "CNA"}
+    {"title": "...", "blurb": "...", "link": "https://...", "source": "CNA",
+     "covered_by": ["CNA", "Straits Times"]}
 """
 
 import html
@@ -13,6 +14,20 @@ import re
 import feedparser
 
 MAX_BLURB_LENGTH = 160
+
+# Only the newest few stories from each feed are considered, so the brief stays fresh.
+CANDIDATES_PER_FEED = 10
+
+# Common words that don't tell us what a story is about.
+# We ignore these when checking whether two headlines are about the same story.
+STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "over", "after", "about", "amid",
+    "are", "was", "were", "has", "have", "had", "will", "would", "could", "should",
+    "its", "his", "her", "their", "this", "that", "these", "those", "but", "not",
+    "new", "says", "say", "said", "more", "than", "who", "what", "how", "why",
+    "can", "may", "out", "off", "all", "you", "our", "been", "being", "him",
+    "make", "makes", "set", "get", "gets", "just", "also", "now", "first",
+}
 
 
 def clean_text(text):
@@ -42,9 +57,41 @@ def make_blurb(summary, title):
     return first_sentence
 
 
+def important_words(title):
+    """
+    The words in a title that say what the story is about.
+    "Singapore's GDP grows 3% in Q3" -> {"singapore", "gdp", "grows"}
+    """
+    words = re.findall(r"[a-z0-9]+", title.lower().replace("'s", "").replace("’s", ""))
+    return {word for word in words if len(word) >= 3 and word not in STOPWORDS}
+
+
+def same_story(title_a, title_b):
+    """
+    Guess whether two headlines are about the same news story.
+
+    Different outlets word their headlines differently, so we can't compare
+    them exactly. Instead we check how many important words they share.
+    """
+    words_a = important_words(title_a)
+    words_b = important_words(title_b)
+    if not words_a or not words_b:
+        return False
+
+    shared = words_a & words_b
+    # They must share at least 3 important words, making up at least
+    # 40% of the shorter headline.
+    return len(shared) >= 3 and len(shared) / min(len(words_a), len(words_b)) >= 0.4
+
+
 def fetch_feed(feed):
     """Download one RSS feed and return its headlines (newest first)."""
     parsed = feedparser.parse(feed["url"], agent="Mozilla/5.0 (TLDR Daily bot)")
+
+    # feedparser doesn't crash on a broken feed, it just returns nothing.
+    # We treat "no articles at all" as an error so we hear about it.
+    if not parsed.entries:
+        raise RuntimeError(f"no articles found ({parsed.get('bozo_exception', 'empty feed')})")
 
     headlines = []
     for entry in parsed.entries:
@@ -65,30 +112,68 @@ def fetch_feed(feed):
     return headlines
 
 
-def get_headlines(feeds, how_many):
+def take_turns(lists):
     """
-    Get `how_many` headlines, taking turns between the feeds so the
-    sources are mixed (e.g. CNA, Straits Times, CNA).
+    Merge several lists by taking one item from each in turn.
+    take_turns([[a1, a2], [b1, b2]]) -> [a1, b1, a2, b2]
+    """
+    merged = []
+    for position in range(max((len(items) for items in lists), default=0)):
+        for items in lists:
+            if position < len(items):
+                merged.append(items[position])
+    return merged
 
-    If one feed is down, we keep going with the others instead of crashing.
+
+def rank_headlines(headlines_per_feed, how_many, skip_titles=()):
     """
-    all_feeds = []
-    for feed in feeds:
-        try:
-            all_feeds.append(fetch_feed(feed))
-        except Exception as error:
-            print(f"Warning: could not read {feed['name']}: {error}")
+    Choose the best `how_many` headlines.
+
+    1. Mix the feeds together, taking turns, so the sources are balanced.
+    2. Find out how many outlets are covering each story. A story that
+       several outlets report on is probably the most important, so it goes first.
+    3. Skip headlines we already sent recently, and don't show the same story twice.
+    """
+    candidates = take_turns([items[:CANDIDATES_PER_FEED] for items in headlines_per_feed])
+
+    for headline in candidates:
+        sources = {headline["source"]}
+        for other in candidates:
+            if other["source"] != headline["source"] and same_story(headline["title"], other["title"]):
+                sources.add(other["source"])
+        # Put this headline's own source first, then the others alphabetically.
+        headline["covered_by"] = [headline["source"]] + sorted(sources - {headline["source"]})
+
+    # Most-covered stories first. Python's sort is "stable", so stories with
+    # equal coverage stay in their mixed, newest-first order.
+    candidates.sort(key=lambda headline: len(headline["covered_by"]), reverse=True)
 
     picked = []
-    seen_titles = set()
-    position = 0
-    while len(picked) < how_many and any(position < len(items) for items in all_feeds):
-        for items in all_feeds:
-            if position < len(items) and len(picked) < how_many:
-                headline = items[position]
-                if headline["title"] not in seen_titles:
-                    picked.append(headline)
-                    seen_titles.add(headline["title"])
-        position += 1
-
+    for headline in candidates:
+        if len(picked) == how_many:
+            break
+        if headline["title"] in skip_titles:
+            continue
+        if any(same_story(headline["title"], chosen["title"]) for chosen in picked):
+            continue
+        picked.append(headline)
     return picked
+
+
+def get_headlines(feeds, how_many, skip_titles=()):
+    """
+    Fetch all the feeds and pick the best headlines.
+
+    Returns two things: the headlines, and the names of any feeds that failed.
+    If one feed is down, we keep going with the others instead of crashing.
+    """
+    headlines_per_feed = []
+    failed_sources = []
+    for feed in feeds:
+        try:
+            headlines_per_feed.append(fetch_feed(feed))
+        except Exception as error:
+            print(f"Warning: could not read {feed['name']}: {error}")
+            failed_sources.append(feed["name"])
+
+    return rank_headlines(headlines_per_feed, how_many, skip_titles), failed_sources

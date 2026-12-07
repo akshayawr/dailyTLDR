@@ -1,0 +1,27 @@
+# Runs the automated tests every time code is pushed to GitHub.
+# A green tick next to a commit means all tests passed.
+
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install libraries
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v
