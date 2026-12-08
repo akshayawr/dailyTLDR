@@ -8,7 +8,7 @@ so the brief looks the same wherever it comes from.
 from datetime import date
 from html import escape
 
-from feeds import HEADLINES_PER_SECTION, SINGAPORE_FEEDS, WORLD_FEEDS
+from feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, SINGAPORE_FEEDS, WORLD_FEEDS
 from glossary import jargon_section
 from news import CANDIDATES_PER_FEED, fetch_all, mentions, rank_headlines, same_story
 from tags import tags_for
@@ -22,6 +22,19 @@ SECTIONS = {
 FEEDS = {"singapore": SINGAPORE_FEEDS, "world": WORLD_FEEDS}
 
 MAX_FOLLOWED_EXTRAS = 3  # extra stories about topics you follow, beyond the top 3s
+
+# The buttons under the daily brief (and /today) that start a pick or a save.
+ACTION_ROW = [
+    {"text": "📖 Pick one to read", "callback_data": "pick"},
+    {"text": "🔖 Save for later", "callback_data": "save"},
+]
+
+# /light skips any story that mentions one of these, even from the lighter feeds.
+HEAVY_WORDS = [
+    "death", "dead", "dies", "died", "killed", "kill", "murder", "war", "attack",
+    "crash", "shooting", "stabbing", "terror", "bomb", "cancer", "abuse", "lawsuit",
+    "jailed", "arrested", "layoff", "disaster", "missing",
+]
 
 
 def format_headline(number, headline):
@@ -131,6 +144,16 @@ def fetch_brief_headlines(skip_titles=(), history=None, today=None, follows=()):
 
     brief_headlines["following"] = find_followed_extras(candidates, picked, follows, skip_titles)
     return brief_headlines
+
+
+def fetch_light_headlines(how_many):
+    """Lighter reads for /light: from the lighter feeds, minus anything heavy."""
+    headlines_per_feed, _ = fetch_all(LIGHT_FEEDS)
+    light = [
+        [h for h in items if not any(mentions(f"{h['title']} {h['blurb']}", word) for word in HEAVY_WORDS)]
+        for items in headlines_per_feed
+    ]
+    return rank_headlines(light, how_many)
 
 
 def all_headlines(brief_headlines):

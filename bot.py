@@ -14,11 +14,14 @@ The kinds of things that can happen:
 from datetime import datetime, timedelta, timezone
 from html import escape
 
+import reading_list
 import storage
-from brief import SECTIONS, fetch_brief_headlines, format_brief, format_section, link_buttons
+from brief import (ACTION_ROW, SECTIONS, fetch_brief_headlines, fetch_light_headlines,
+                   format_brief, format_section, link_buttons)
 from feeds import SINGAPORE_FEEDS, WORLD_FEEDS
 from news import get_headlines
 from reflection import format_takeaway, reply_to_takeaway, streak
+from stats import stats_message
 from telegram_api import answer_button, send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
@@ -40,6 +43,9 @@ COMMANDS = [
     ("world", "Latest world headlines"),
     ("streak", "See your streak"),
     ("journal", "Your recent takeaways"),
+    ("light", "Lighter reads for a heavy day"),
+    ("saved", "Your reading list"),
+    ("stats", "Your reading stats"),
     ("follow", "Follow a topic, e.g. /follow Fed"),
     ("unfollow", "Stop following a topic"),
     ("help", "What this bot does"),
@@ -51,7 +57,8 @@ HELP_TEXT = (
     "To help the news actually stick:\n"
     "🧠 I'll ask what you remember about yesterday's big story. Reply in your own words, "
     "then I'll show you what it was really about.\n"
-    f"📖 Tap <b>Pick one to read properly</b> on the brief, and I'll check in at {CHECKIN_TIME}.\n"
+    f"📖 Tap <b>Pick one to read</b> on the brief, and I'll check in at {CHECKIN_TIME}.\n"
+    "🔖 Tap <b>Save for later</b> to add a story to your reading list (/saved).\n"
     "✍️ Each day you write a takeaway adds to your streak.\n\n"
     "To help the news make sense:\n"
     "🧵 If a story continues one from earlier in the week, I'll show you the earlier headline.\n"
@@ -102,6 +109,15 @@ def handle_command(text, chat_id, db, bot_token):
         send_streak(chat_id, db, bot_token)
     elif command == "journal":
         send_journal(chat_id, db, bot_token)
+    elif command == "light":
+        send_light(chat_id, db, bot_token)
+    elif command == "saved":
+        send_saved(chat_id, db, bot_token)
+    elif command == "stats":
+        today = today_in_singapore()
+        text = stats_message(storage.load_takeaways(db, chat_id), storage.load_saved(db, chat_id),
+                             storage.load_follows(db, chat_id), today)
+        send_message(bot_token, chat_id, text)
     elif command == "follow":
         follow_topic(command_argument(text), chat_id, db, bot_token)
     elif command == "unfollow":
@@ -162,6 +178,8 @@ def send_today(chat_id, db, bot_token):
     if not headlines:
         headlines = fetch_brief_headlines()
     text, buttons = format_brief(today, headlines)
+    if db and storage.load_brief(db, today.isoformat()):
+        buttons.append(ACTION_ROW)  # picking and saving only work on the stored brief
     send_message(bot_token, chat_id, text, buttons)
 
 
@@ -171,6 +189,29 @@ def send_latest(chat_id, bot_token, section, feeds):
     headlines, _ = get_headlines(feeds, LATEST_HEADLINES)
     text = format_section(f"{heading} · latest", headlines)
     send_message(bot_token, chat_id, text, [link_buttons(flag, headlines)])
+
+
+def send_light(chat_id, db, bot_token):
+    """Lighter reads, with buttons to open or save each one."""
+    headlines = fetch_light_headlines(LATEST_HEADLINES)
+    if not headlines:
+        send_message(bot_token, chat_id, "🌤️ Couldn't load lighter reads right now. Try again later.")
+        return
+
+    storage.save_light(db, chat_id, headlines)  # so the 🔖 buttons know which story is which
+    for headline in headlines:
+        headline["covered_by"] = [headline["source"]]  # show just the outlet, no 🔥
+    text = format_section("🌤️ Lighter reads", headlines)
+    buttons = [
+        link_buttons("🌤️", headlines),
+        [{"text": f"🔖 {i}", "callback_data": f"save:light:{i - 1}"} for i in range(1, len(headlines) + 1)],
+    ]
+    send_message(bot_token, chat_id, text, buttons)
+
+
+def send_saved(chat_id, db, bot_token):
+    text, buttons = reading_list.reading_list_message(storage.load_saved(db, chat_id))
+    send_message(bot_token, chat_id, text, buttons)
 
 
 def send_streak(chat_id, db, bot_token):
@@ -210,6 +251,7 @@ def handle_text(text, chat_id, db, bot_token):
         "kind": question["kind"],
         "title": headline["title"],
         "link": headline["link"],
+        "tags": headline.get("tags", []),
         "text": text,
     })
     storage.clear_waiting(db, chat_id)
@@ -226,6 +268,9 @@ def handle_button(callback, db, bot_token, owner_chat_id):
         "skip"            - skip the current question
         "pick"            - show the stories to choose from
         "pick:world:2"    - you chose the 3rd world story (counting from 0)
+        "save"            - show the stories you can save for later
+        "save:light:0"    - save the 1st /light story to your reading list
+        "done:7"          - tick story number 7 off your reading list
     """
     chat_id = callback["message"]["chat"]["id"]
     data = callback.get("data", "")
@@ -239,27 +284,55 @@ def handle_button(callback, db, bot_token, owner_chat_id):
         answer_button(bot_token, callback["id"], "No worries, skipped 👍")
     elif data == "pick":
         answer_button(bot_token, callback["id"])
-        show_pick_options(chat_id, db, bot_token)
+        show_story_options(chat_id, db, bot_token, "pick", "📖 Which story will you read properly today?")
     elif data.startswith("pick:"):
         _, section, index = data.split(":")
         answer_button(bot_token, callback["id"])
         save_pick(chat_id, db, bot_token, section, int(index))
+    elif data == "save":
+        answer_button(bot_token, callback["id"])
+        show_story_options(chat_id, db, bot_token, "save", "🔖 Which story do you want to save for later?")
+    elif data.startswith("save:"):
+        _, section, index = data.split(":")
+        answer_button(bot_token, callback["id"], save_for_later(chat_id, db, section, int(index)))
+    elif data.startswith("done:"):
+        saved = storage.load_saved(db, chat_id)
+        storage.save_saved(db, chat_id, reading_list.remove_story(saved, int(data.split(":")[1])))
+        answer_button(bot_token, callback["id"], "✅ Ticked off your reading list")
     else:
         answer_button(bot_token, callback["id"])
 
 
-def show_pick_options(chat_id, db, bot_token):
+def show_story_options(chat_id, db, bot_token, action, question):
+    """Show one button per story in today's brief, e.g. for picking or saving."""
     headlines = storage.load_brief(db, today_in_singapore().isoformat())
     if not headlines:
         send_message(bot_token, chat_id, f"There's no brief for today yet. Try again after {BRIEF_TIME}.")
         return
 
     buttons = [
-        [{"text": f"{flag} {i + 1}", "callback_data": f"pick:{key}:{i}"}
+        [{"text": f"{flag} {i + 1}", "callback_data": f"{action}:{key}:{i}"}
          for i in range(len(headlines[key]))]
         for key, (_, flag) in SECTIONS.items()
     ]
-    send_message(bot_token, chat_id, "📖 Which story will you read properly today?", buttons)
+    buttons = [row for row in buttons if row]  # drop empty rows
+    send_message(bot_token, chat_id, question, buttons)
+
+
+def save_for_later(chat_id, db, section, index):
+    """Add a story from today's brief (or the last /light) to your reading list.
+    Returns the short message to pop up."""
+    if section == "light":
+        headlines = storage.load_light(db, chat_id) or []
+    else:
+        brief_headlines = storage.load_brief(db, today_in_singapore().isoformat()) or {}
+        headlines = brief_headlines.get(section, [])
+    if index >= len(headlines):
+        return "That list has expired. Try again from today's brief or /light."
+
+    saved, popup = reading_list.add_story(storage.load_saved(db, chat_id), headlines[index], today_in_singapore())
+    storage.save_saved(db, chat_id, saved)
+    return popup
 
 
 def save_pick(chat_id, db, bot_token, section, index):

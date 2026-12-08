@@ -51,7 +51,8 @@ def add_today(history, today, headlines):
     # Add to the day's list rather than replacing it, in case the bot runs
     # more than once in a day (e.g. a manual test run after the scheduled one).
     history.setdefault(today.isoformat(), []).extend(
-        {"title": h["title"], "blurb": h["blurb"], "link": h["link"], "covered_by": h["covered_by"]}
+        {"title": h["title"], "blurb": h["blurb"], "link": h["link"],
+         "covered_by": h["covered_by"], "tags": h.get("tags", [])}
         for h in headlines
     )
     oldest_to_keep = today - timedelta(days=DAYS_TO_REMEMBER)

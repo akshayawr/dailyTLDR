@@ -13,6 +13,8 @@ The keys we use:
     checkin:<chat>:2026-12-08  set once the evening check-in was sent that day
     takeaways:<chat>        everything you've written, newest first
     follows:<chat>          the topics you follow, e.g. ["Fed", "Nvidia"]
+    saved:<chat>            your reading list (stories saved for later)
+    light:<chat>            the last /light stories shown (kept for 1 day)
 
 Every function takes `db` (the database connection) as its first argument.
 That lets the tests pass in a pretend database instead of a real one.
@@ -108,6 +110,26 @@ def load_follows(db, chat_id):
 
 def save_follows(db, chat_id, topics):
     _save(db, f"follows:{chat_id}", topics)
+
+
+# --- Your reading list ----------------------------------------------------------
+
+def load_saved(db, chat_id):
+    return _load(db, f"saved:{chat_id}") or []
+
+
+def save_saved(db, chat_id, items):
+    _save(db, f"saved:{chat_id}", items)
+
+
+# --- The last /light stories (so their save buttons know which story is which) --
+
+def save_light(db, chat_id, headlines):
+    _save(db, f"light:{chat_id}", headlines, ONE_DAY)
+
+
+def load_light(db, chat_id):
+    return _load(db, f"light:{chat_id}")
 
 
 # --- Your takeaways (the journal) --------------------------------------------

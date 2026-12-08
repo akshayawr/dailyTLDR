@@ -1,5 +1,5 @@
 """
-"Why it matters to you" tags, like 💰 Your wallet or 💼 Interview topic.
+"Why it matters to you" tags, like 💰 Your wallet or 🌐 Big picture.
 
 Each tag has a list of keywords. If a story's title or summary mentions one,
 the story gets that tag. To change what gets tagged, edit the lists below.
@@ -19,7 +19,7 @@ TAGS = {
         "cost of living", "subsidy", "subsidies", "payout", "voucher", "refund",
         "Budget", "savings", "loan",
     ],
-    "💼 Interview topic": [
+    "🌐 Big picture": [
         "AI", "artificial intelligence", "tariff", "trade war", "recession", "Fed",
         "election", "semiconductor", "chip", "layoff", "job cuts", "startup",
         "merger", "acquisition", "IPO", "supply chain", "cyberattack", "climate",

@@ -21,8 +21,9 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import storage
-from brief import all_headlines, fetch_brief_headlines, format_brief
+from brief import ACTION_ROW, all_headlines, fetch_brief_headlines, format_brief
 from history import add_today, load_history, recently_sent_titles, save_history
+from reading_list import reminder_section
 from recap import week_in_review_section
 from reflection import (choose_recall_story, journal_section, recall_question,
                         skip_button, streak_line)
@@ -31,8 +32,6 @@ from telegram_api import send_message
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"
 SUNDAY = 6  # Python numbers the weekdays from Monday = 0 to Sunday = 6
-
-PICK_BUTTON = [{"text": "📖 Pick one to read properly", "callback_data": "pick"}]
 
 
 def failure_alert(error):
@@ -49,7 +48,7 @@ def failure_alert(error):
     return alert
 
 
-def build_daily_brief(today, history, takeaways, follows, include_recap):
+def build_daily_brief(today, history, takeaways, follows, saved, include_recap):
     """Fetch the news and build the message. Returns (headlines, text, buttons)."""
     headlines = fetch_brief_headlines(recently_sent_titles(history), history, today, follows)
 
@@ -57,6 +56,7 @@ def build_daily_brief(today, history, takeaways, follows, include_recap):
     if include_recap:
         extra_sections.append(week_in_review_section(history, today))
         extra_sections.append(journal_section(takeaways, today))
+        extra_sections.append(reminder_section(saved))
     extra_sections.append(streak_line(takeaways, today))
 
     text, buttons = format_brief(today, headlines, extra_sections)
@@ -93,9 +93,10 @@ def main():
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
     takeaways = storage.load_takeaways(db, chat_id) if db else []
     follows = storage.load_follows(db, chat_id) if db else []
+    saved = storage.load_saved(db, chat_id) if db else []
 
     if os.environ.get("DRY_RUN"):
-        _, text, buttons = build_daily_brief(today, history, takeaways, follows, include_recap)
+        _, text, buttons = build_daily_brief(today, history, takeaways, follows, saved, include_recap)
         print(text)
         print("\nButtons:", [[button["text"] for button in row] for row in buttons])
         return
@@ -111,9 +112,9 @@ def main():
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
 
     try:
-        headlines, text, buttons = build_daily_brief(today, history, takeaways, follows, include_recap)
+        headlines, text, buttons = build_daily_brief(today, history, takeaways, follows, saved, include_recap)
         if db:
-            buttons.append(PICK_BUTTON)
+            buttons.append(ACTION_ROW)
         send_message(bot_token, chat_id, text, buttons)
 
         # Remember everything that was sent, including the 📌 extras, so none of it repeats.

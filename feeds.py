@@ -31,5 +31,17 @@ WORLD_FEEDS = [
     },
 ]
 
+# For /light: lighter reads for days when you don't want heavy news.
+LIGHT_FEEDS = [
+    {
+        "name": "Straits Times Life",
+        "url": "https://www.straitstimes.com/news/life/rss.xml",
+    },
+    {
+        "name": "Good News Network",
+        "url": "https://www.goodnewsnetwork.org/feed/",
+    },
+]
+
 # How many headlines to show in each section.
 HEADLINES_PER_SECTION = 3

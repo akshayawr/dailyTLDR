@@ -22,22 +22,25 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 **Making it make sense**
 - **🧵 Developing stories:** if a headline continues a story from earlier in the week, the brief shows the earlier headline, so you can follow how it unfolds. Follow-ups are worded differently, so this uses a looser match than duplicate detection: shared key words, at least one of them a name.
 - **📘 Jargon buster:** a glossary of terms (GDP, MAS, CPF, tariff, confidence vote…), written once in plain English. When one appears in the day's stories, the brief explains it.
-- **🏷️ "Why it matters" tags:** keyword rules label stories 💰 Your wallet, 💼 Interview topic, 🇸🇬 SG life or 🎓 Students.
+- **🏷️ "Why it matters" tags:** keyword rules label stories 💰 Your wallet, 🌐 Big picture, 🇸🇬 SG life or 🎓 Students.
 - **📌 Followed topics:** `/follow Nvidia` marks every story about it, including ones that didn't make the top 3.
 
 **Making it stick**
 - **🧠 Recall:** each day the bot asks what I remember about yesterday's biggest story. I reply in a line, and it shows the real summary so I can compare.
 - **📖 Deep read:** I pick one story to read properly. At 9 PM the bot asks me to sum it up in one line. One story understood beats six glanced at.
 - **📓 Journal:** every takeaway is saved. `/journal` shows recent ones.
+- **🔖 Reading list:** save any story for later from the brief or `/light`, see the list with `/saved`, and tick stories off with ✅. The Sunday recap reminds me what's still waiting.
+- **🌤️ `/light`:** lighter reads (Singapore lifestyle and feel-good stories) for heavy days, with a filter that drops anything about death, war, crime and the like.
+- **📊 `/stats`:** current and best streak, takeaways written, reading list size, and the topics I read about most.
 - **✍️ Streak:** a day counts when I write a takeaway, not when I tap a button, so the streak measures understanding rather than opening the app.
 
-**Commands:** `/today` · `/sg` · `/world` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/help`
+**Commands:** `/today` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/help`
 
 **Engineering**
 - **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 75 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 93 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -77,6 +80,8 @@ Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Tele
 | `threads.py` | Spots developing stories across the past week |
 | `glossary.py` | The jargon buster's terms and meanings |
 | `tags.py` | Keyword rules for "why it matters" tags |
+| `reading_list.py` | Saving stories for later and ticking them off |
+| `stats.py` | The `/stats` summary |
 | `recap.py` | The Sunday week in review |
 | `storage.py` | Reads and writes Upstash Redis |
 | `history.py` | Remembers recently sent headlines (JSON in the repo) |
@@ -101,5 +106,5 @@ pytest                               # run the tests
 - [x] Interactive commands via a webhook
 - [x] Recall questions, deep reads, journal and streak
 - [x] Developing stories, jargon buster, tags, followed topics
-- [ ] Friday interview prep, save for later, `/stats`, `/light`
+- [x] Reading list, `/stats`, `/light`
 - [ ] Let anyone subscribe

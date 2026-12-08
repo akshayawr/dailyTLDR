@@ -178,3 +178,53 @@ def test_unfollow_a_topic(db, telegram):
     storage.save_follows(db, OWNER, ["Fed", "Nvidia"])
     send(message("/unfollow fed"), db)
     assert storage.load_follows(db, OWNER) == ["Nvidia"]
+
+
+# --- Saving for later, /saved, /stats, /light -----------------------------------------
+
+def test_save_button_offers_todays_stories(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
+    send(button_tap("save"), db)
+    assert telegram.last_buttons == [[{"text": "🇸🇬 1", "callback_data": "save:singapore:0"}]]
+
+
+def test_saving_a_story_from_the_brief(db, telegram):
+    story = {**STORY, "source": "CNA"}
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [story], "world": [], "failed": []})
+
+    send(button_tap("save:singapore:0"), db)
+
+    assert storage.load_saved(db, OWNER)[0]["title"] == "Budget 2027 announced"
+    assert "Saved for later" in telegram.button_answers[-1]
+
+
+def test_saved_list_and_ticking_off(db, telegram):
+    storage.save_light(db, OWNER, [{**STORY, "source": "Good News Network"}])
+    send(button_tap("save:light:0"), db)
+    send(message("/saved"), db)
+    assert "Budget 2027 announced" in telegram.last_text
+
+    send(button_tap("done:1"), db)
+
+    assert storage.load_saved(db, OWNER) == []
+
+
+def test_light_command_shows_open_and_save_buttons(db, telegram, monkeypatch):
+    monkeypatch.setattr(bot, "fetch_light_headlines", lambda n: [{**STORY, "source": "ST Life"}])
+
+    send(message("/light"), db)
+
+    assert "Lighter reads" in telegram.last_text
+    assert telegram.last_buttons[1] == [{"text": "🔖 1", "callback_data": "save:light:0"}]
+    assert storage.load_light(db, OWNER)[0]["title"] == "Budget 2027 announced"
+
+
+def test_stats_command(db, telegram):
+    send(message("/stats"), db)
+    assert "📊 Your stats" in telegram.last_text
+
+
+def test_today_shows_pick_and_save_buttons_when_brief_is_stored(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
+    send(message("/today"), db)
+    assert telegram.last_buttons[-1][1]["callback_data"] == "save"
