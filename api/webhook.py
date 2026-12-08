@@ -31,10 +31,23 @@ def came_from_telegram(headers):
     password. Telegram sends it with every request. Anyone else who finds the web
     address won't know it, so their requests are rejected.
     """
-    expected = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
-    received = headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    # .strip() removes stray spaces or line breaks that sneak in when copy-pasting.
+    expected = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+    received = headers.get("X-Telegram-Bot-Api-Secret-Token", "").strip()
+
+    # Log why a request was rejected (never the secret itself), to help debugging.
+    if not expected:
+        print("Rejected: TELEGRAM_WEBHOOK_SECRET isn't set on Vercel (redeploy after adding it).")
+        return False
+    if not received:
+        print("Rejected: the request had no secret. Was setup_webhook.py run?")
+        return False
+
     # compare_digest compares safely, without leaking hints through timing.
-    return bool(expected) and hmac.compare_digest(expected, received)
+    if not hmac.compare_digest(expected, received):
+        print("Rejected: wrong secret. Check Vercel and GitHub have the same TELEGRAM_WEBHOOK_SECRET.")
+        return False
+    return True
 
 
 class handler(BaseHTTPRequestHandler):

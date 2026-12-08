@@ -13,7 +13,7 @@ from telegram_api import call
 
 def main():
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
-    secret = os.environ["TELEGRAM_WEBHOOK_SECRET"]
+    secret = os.environ["TELEGRAM_WEBHOOK_SECRET"].strip()  # ignore stray spaces from copy-pasting
 
     # e.g. "https://daily-tldr.vercel.app" -> "https://daily-tldr.vercel.app/api/webhook"
     url = os.environ["WEBHOOK_URL"].strip().rstrip("/")
