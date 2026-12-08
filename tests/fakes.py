@@ -33,6 +33,21 @@ class FakeRedis:
     def lrange(self, key, start, stop):
         return self.data.get(key, [])[start:stop + 1]
 
+    def sadd(self, key, *members):
+        self.data.setdefault(key, set()).update(members)
+
+    def srem(self, key, *members):
+        self.data.get(key, set()).difference_update(members)
+
+    def sismember(self, key, member):
+        return 1 if member in self.data.get(key, set()) else 0
+
+    def smembers(self, key):
+        return list(self.data.get(key, set()))
+
+    def scard(self, key):
+        return len(self.data.get(key, set()))
+
 
 class FakeTelegram:
     """Records the messages the bot would send, instead of sending them."""

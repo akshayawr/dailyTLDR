@@ -2,13 +2,14 @@
 TLDR Daily - the daily brief. GitHub Actions runs this file every day at 12 PM.
 
 What it does:
-  1. Fetches the latest Singapore and world headlines from RSS feeds,
+  1. Fetches the latest Singapore and world headlines from RSS feeds, once,
      skipping any it already sent in the last week.
-  2. Sends them as one short message with "read more" buttons, plus a
-     button to pick one story to read properly.
-  3. Asks what you remember about yesterday's biggest story.
-  On Sundays, it also adds a recap of the week and your takeaways.
-  If anything goes wrong, it sends you an alert instead.
+  2. Sends every subscriber their own copy: greeted by name, with their
+     followed topics, streak, and buttons for "Tell me more", picking a
+     story to read properly, and saving for later.
+  3. Asks each subscriber what they remember about yesterday's biggest story.
+  On Sundays, it also adds a recap of the week, their takeaways and reading list.
+  If anything goes wrong, it sends the owner (you) an alert.
 
 Run it yourself:
   - Preview only (prints the message, sends nothing):  DRY_RUN=1 python daily.py
@@ -18,39 +19,51 @@ Run it yourself:
 """
 
 import os
+import time
 from datetime import datetime, timedelta, timezone
 
 import storage
-from brief import ACTION_ROW, all_headlines, fetch_brief_headlines, format_brief
+from brief import ACTION_ROW, all_headlines, fetch_shared_brief, format_brief, personalise
 from history import add_today, load_history, recently_sent_titles, save_history
 from reading_list import reminder_section
 from recap import week_in_review_section
 from reflection import (choose_recall_story, journal_section, recall_question,
                         skip_button, streak_line)
-from telegram_api import send_message
+from telegram_api import TelegramError, send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"
 SUNDAY = 6  # Python numbers the weekdays from Monday = 0 to Sunday = 6
+
+# Telegram allows about 30 messages a second. Pausing between subscribers
+# keeps us well under that.
+PAUSE_BETWEEN_SUBSCRIBERS = 0.1  # seconds
+
+
+def run_link():
+    """A link to this GitHub Actions run's log, or "" when run on your laptop."""
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if not run_id:
+        return ""
+    run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}"
+    return f'\n<a href="{run_url}">See what went wrong</a>'
 
 
 def failure_alert(error):
     """A short message telling you the brief failed, with a link to the details."""
     # We only include the error's type (e.g. "ConnectionError"), not its full
     # text, because some errors contain the request URL - which has the bot token in it.
-    alert = f"⚠️ <b>TLDR Daily failed today</b> ({type(error).__name__})."
-
-    # GitHub Actions provides these, so we can link straight to the failed run's log.
-    run_id = os.environ.get("GITHUB_RUN_ID")
-    if run_id:
-        run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}"
-        alert += f'\n<a href="{run_url}">See what went wrong</a>'
-    return alert
+    return f"⚠️ <b>TLDR Daily failed today</b> ({type(error).__name__}).{run_link()}"
 
 
-def build_daily_brief(today, history, takeaways, follows, saved, include_recap, tell_me_more=False):
-    """Fetch the news and build the message. Returns (headlines, text, buttons)."""
-    headlines = fetch_brief_headlines(recently_sent_titles(history), history, today, follows)
+def personal_brief(db, chat_id, today, history, shared, candidates, skip_titles, include_recap):
+    """Build one subscriber's brief. Returns (text, buttons)."""
+    takeaways = storage.load_takeaways(db, chat_id) if db else []
+    follows = storage.load_follows(db, chat_id) if db else []
+    saved = storage.load_saved(db, chat_id) if db else []
+    name = storage.load_name(db, chat_id) if db else None
+
+    headlines = personalise(shared, candidates, follows, skip_titles)
 
     extra_sections = []
     if include_recap:
@@ -59,12 +72,15 @@ def build_daily_brief(today, history, takeaways, follows, saved, include_recap, 
         extra_sections.append(reminder_section(saved))
     extra_sections.append(streak_line(takeaways, today))
 
-    text, buttons = format_brief(today, headlines, extra_sections, tell_me_more)
-    return headlines, text, buttons
+    # Without the database, the buttons just open the articles.
+    text, buttons = format_brief(today, headlines, extra_sections, tell_me_more=bool(db), name=name)
+    if db:
+        buttons.append(ACTION_ROW)
+    return text, buttons
 
 
 def send_recall_question(db, bot_token, chat_id, history, today):
-    """Ask what you remember about yesterday's biggest story."""
+    """Ask what they remember about yesterday's biggest story."""
     yesterday = today - timedelta(days=1)
     picked = storage.load_pick(db, chat_id, yesterday.isoformat())
     story = choose_recall_story(
@@ -75,28 +91,62 @@ def send_recall_question(db, bot_token, chat_id, history, today):
         return
 
     send_message(bot_token, chat_id, recall_question(story), skip_button())
-    # Remember what we asked, so the webhook knows what your reply is about.
+    # Remember what we asked, so the webhook knows what their reply is about.
     storage.set_waiting(db, chat_id, {"kind": "recall", "headline": story})
 
 
+def send_to_everyone(db, bot_token, owner, subscribers, send_one):
+    """
+    Call send_one(chat_id) for each subscriber. One person's problem doesn't
+    stop everyone else's brief: if they blocked the bot, they're unsubscribed;
+    any other error is collected and reported to the owner at the end.
+    Returns how many were sent successfully.
+    """
+    sent = 0
+    failures = []
+    for chat_id in subscribers:
+        try:
+            send_one(chat_id)
+            sent += 1
+        except TelegramError as error:
+            if error.status == 403 and chat_id != owner:  # they blocked the bot or deleted their account
+                print(f"Subscriber {chat_id} blocked the bot - unsubscribing them.")
+                storage.unsubscribe(db, chat_id)
+            else:
+                print(f"Couldn't send to {chat_id}: {error}")
+                failures.append((chat_id, error))
+        except Exception as error:
+            print(f"Couldn't send to {chat_id}: {error}")
+            failures.append((chat_id, error))
+        time.sleep(PAUSE_BETWEEN_SUBSCRIBERS)
+
+    if failures:
+        error_types = ", ".join(sorted({type(error).__name__ for _, error in failures}))
+        send_message(bot_token, owner,
+                     f"⚠️ <b>TLDR Daily couldn't reach {len(failures)} of {len(subscribers)} "
+                     f"subscribers today</b> ({error_types}).{run_link()}")
+        # If you (the owner) didn't get it, fail the run so it shows up red on GitHub.
+        if any(chat_id == owner for chat_id, _ in failures):
+            raise failures[0][1]
+    return sent
+
+
 def main():
-    now = datetime.now(SINGAPORE_TIME)
-    today = now.date()
+    today = datetime.now(SINGAPORE_TIME).date()
     history = load_history(HISTORY_FILE)
+    skip_titles = recently_sent_titles(history)
 
     # The recap goes out on Sundays. Setting RECAP=1 shows it on any day, for testing.
     include_recap = today.weekday() == SUNDAY or bool(os.environ.get("RECAP"))
 
-    # The database is optional: without it, you still get the brief,
-    # just without the pick button, recall question, streak and journal.
+    # The database is optional: without it, only you get the brief, and
+    # without the buttons, recall question, streak and journal.
     db = storage.connect()
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
-    takeaways = storage.load_takeaways(db, chat_id) if db else []
-    follows = storage.load_follows(db, chat_id) if db else []
-    saved = storage.load_saved(db, chat_id) if db else []
+    owner = os.environ.get("TELEGRAM_CHAT_ID", "")
 
     if os.environ.get("DRY_RUN"):
-        _, text, buttons = build_daily_brief(today, history, takeaways, follows, saved, include_recap)
+        shared, candidates = fetch_shared_brief(skip_titles, history, today)
+        text, buttons = personal_brief(db, owner, today, history, shared, candidates, skip_titles, include_recap)
         print(text)
         print("\nButtons:", [[button["text"] for button in row] for row in buttons])
         return
@@ -111,26 +161,33 @@ def main():
     # They are never written in the code.
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
 
+    # Step 1: fetch the news once, for everyone.
     try:
-        headlines, text, buttons = build_daily_brief(
-            today, history, takeaways, follows, saved, include_recap, tell_me_more=bool(db))
-        if db:
-            buttons.append(ACTION_ROW)
-        send_message(bot_token, chat_id, text, buttons)
-
-        # Remember everything that was sent, including the 📌 extras, so none of it repeats.
-        history = add_today(history, today, all_headlines(headlines) + headlines["following"])
-        save_history(HISTORY_FILE, history)
-
-        if db:
-            # Save today's headlines so the webhook can use them (for /today and picking).
-            storage.save_brief(db, today.isoformat(), headlines)
-            send_recall_question(db, bot_token, chat_id, history, today)
+        shared, candidates = fetch_shared_brief(skip_titles, history, today)
     except Exception as error:
-        send_message(bot_token, chat_id, failure_alert(error))
+        send_message(bot_token, owner, failure_alert(error))
         raise  # still fail the run, so it shows up red on GitHub
 
-    print("Brief sent!")
+    history = add_today(history, today, all_headlines(shared))
+    save_history(HISTORY_FILE, history)
+
+    if db:
+        # Save today's headlines for the webhook (/today, buttons) and the website.
+        storage.save_brief(db, today.isoformat(), shared)
+        storage.subscribe(db, owner)  # you always get the brief
+        subscribers = storage.load_subscribers(db)
+    else:
+        subscribers = [owner]
+
+    # Step 2: send everyone their own copy.
+    def send_one(chat_id):
+        text, buttons = personal_brief(db, chat_id, today, history, shared, candidates, skip_titles, include_recap)
+        send_message(bot_token, chat_id, text, buttons)
+        if db:
+            send_recall_question(db, bot_token, chat_id, history, today)
+
+    sent = send_to_everyone(db, bot_token, owner, subscribers, send_one)
+    print(f"Brief sent to {sent} of {len(subscribers)} subscribers!")
 
 
 if __name__ == "__main__":

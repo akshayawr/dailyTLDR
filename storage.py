@@ -7,7 +7,8 @@ daily GitHub jobs and the Vercel webhook connect to the same database, which
 is how they share information (like which story you picked to read).
 
 The keys we use:
-    brief:2026-12-08        today's headlines (kept for 3 days)
+    brief:2026-12-08        that day's headlines (kept for 8 days, for the website)
+    subscribers             everyone who gets the daily brief (a set of chat IDs)
     pick:<chat>:2026-12-08  the story you chose to read properly that day
     waiting:<chat>          the question the bot is waiting for you to answer
     checkin:<chat>:2026-12-08  set once the evening check-in was sent that day
@@ -15,6 +16,7 @@ The keys we use:
     follows:<chat>          the topics you follow, e.g. ["Fed", "Nvidia"]
     saved:<chat>            your reading list (stories saved for later)
     light:<chat>            the last /light stories shown (kept for 1 day)
+    name:<chat>             what the bot calls you, e.g. "Akshaya"
 
 Every function takes `db` (the database connection) as its first argument.
 That lets the tests pass in a pretend database instead of a real one.
@@ -27,6 +29,7 @@ from upstash_redis import Redis
 
 ONE_DAY = 24 * 60 * 60  # in seconds
 THREE_DAYS = 3 * ONE_DAY
+EIGHT_DAYS = 8 * ONE_DAY
 MAX_TAKEAWAYS = 1000
 
 
@@ -60,11 +63,42 @@ def _load(db, key):
 # --- Today's brief ------------------------------------------------------------
 
 def save_brief(db, day, brief_headlines):
-    _save(db, f"brief:{day}", brief_headlines, THREE_DAYS)
+    _save(db, f"brief:{day}", brief_headlines, EIGHT_DAYS)
 
 
 def load_brief(db, day):
     return _load(db, f"brief:{day}")
+
+
+# --- Subscribers -----------------------------------------------------------------
+# A Redis "set": a list where each chat ID appears at most once. Adding and
+# removing happen in one step on the database, so two people subscribing at
+# the same moment can't overwrite each other.
+
+def subscribe(db, chat_id):
+    db.sadd("subscribers", str(chat_id))
+
+
+def unsubscribe(db, chat_id):
+    db.srem("subscribers", str(chat_id))
+
+
+def is_subscribed(db, chat_id):
+    return bool(db.sismember("subscribers", str(chat_id)))
+
+
+def load_subscribers(db):
+    return sorted(db.smembers("subscribers") or [])
+
+
+def count_subscribers(db):
+    return db.scard("subscribers")
+
+
+def delete_user_data(db, chat_id):
+    """Erase everything stored about one person (for /stop)."""
+    db.delete(*(f"{kind}:{chat_id}" for kind in
+                ("name", "follows", "saved", "takeaways", "waiting", "light")))
 
 
 # --- The story you picked to read properly -----------------------------------
@@ -130,6 +164,16 @@ def save_light(db, chat_id, headlines):
 
 def load_light(db, chat_id):
     return _load(db, f"light:{chat_id}")
+
+
+# --- Your name -------------------------------------------------------------------
+
+def save_name(db, chat_id, name):
+    _save(db, f"name:{chat_id}", name)
+
+
+def load_name(db, chat_id):
+    return _load(db, f"name:{chat_id}")
 
 
 # --- Your takeaways (the journal) --------------------------------------------

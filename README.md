@@ -3,7 +3,9 @@
 [![Tests](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml)
 [![Daily Brief](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml)
 
-A Telegram bot that sends me a short Singapore and world news brief every day at noon, and then helps me actually **remember** it.
+A Telegram bot that sends a short Singapore and world news brief every day at noon, and then helps you actually **remember** it.
+
+**🌐 Website:** [dailytldr.vercel.app](https://dailytldr.vercel.app), with today's brief, the past week, and a button to subscribe on Telegram.
 
 ## Why I built it
 
@@ -37,13 +39,18 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **📊 `/stats`:** current and best streak, takeaways written, reading list size, and the topics I read about most.
 - **✍️ Streak:** a day counts when I write a takeaway, not when I tap a button, so the streak measures understanding rather than opening the app.
 
-**Commands:** `/today` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/help`
+**Open to everyone**
+- Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
+- The news is fetched and ranked **once** a day, then personalised for each subscriber. If one person has blocked the bot, they're unsubscribed and everyone else still gets their brief.
+- `/stop` unsubscribes and **deletes** everything stored about that person.
+
+**Commands:** `/today` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/name` · `/stop` · `/help`
 
 **Engineering**
 - **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 108 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 128 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -86,6 +93,7 @@ Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Tele
 | `tags.py` | Keyword rules for "why it matters" tags |
 | `reading_list.py` | Saving stories for later and ticking them off |
 | `stats.py` | The `/stats` summary |
+| `website.py` | The website: today's brief and the past week |
 | `recap.py` | The Sunday week in review |
 | `storage.py` | Reads and writes Upstash Redis |
 | `history.py` | Remembers recently sent headlines (JSON in the repo) |
@@ -113,4 +121,4 @@ pytest                               # run the tests
 - [x] Reading list, `/stats`, `/light`
 - [x] Tell me more, smarter ranking, readable-outlet preference
 - [ ] Buttons with words, less clutter, typing indicator, history in Upstash, token expiry reminder
-- [ ] Let anyone subscribe
+- [x] Greeting by name, open subscriptions, website

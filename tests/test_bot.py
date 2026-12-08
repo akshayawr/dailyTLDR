@@ -53,11 +53,54 @@ def send(update, db):
     bot.handle_update(update, db, "fake-token", str(OWNER))
 
 
-# --- Privacy --------------------------------------------------------------------
+# --- Subscribing -------------------------------------------------------------------
 
-def test_strangers_are_turned_away(db, telegram):
-    send(message("/today", chat_id=STRANGER), db)
-    assert telegram.sent == [(STRANGER, "🔒 TLDR Daily is private for now.", None)]
+def test_start_subscribes_a_new_person(db, telegram):
+    send(message("/start", chat_id=STRANGER), db)
+    assert storage.is_subscribed(db, STRANGER)
+    assert "You're subscribed" in telegram.last_text
+
+
+def test_start_when_already_subscribed(db, telegram):
+    send(message("/start", chat_id=STRANGER), db)
+    send(message("/start", chat_id=STRANGER), db)
+    assert "already subscribed" in telegram.last_text
+
+
+def test_start_when_the_bot_is_full(db, telegram):
+    for n in range(bot.MAX_SUBSCRIBERS):
+        storage.subscribe(db, n)
+    send(message("/start", chat_id=STRANGER), db)
+    assert not storage.is_subscribed(db, STRANGER)
+    assert "full" in telegram.last_text
+
+
+def test_stop_unsubscribes_and_deletes_their_data(db, telegram):
+    send({"message": {"chat": {"id": STRANGER}, "from": {"first_name": "Sam"}, "text": "/start"}}, db)
+    send(message("/follow Fed", chat_id=STRANGER), db)
+
+    send(message("/stop", chat_id=STRANGER), db)
+
+    assert not storage.is_subscribed(db, STRANGER)
+    assert storage.load_name(db, STRANGER) is None
+    assert storage.load_follows(db, STRANGER) == []
+
+
+def test_owner_cannot_stop(db, telegram):
+    send(message("/stop"), db)
+    assert "owner" in telegram.last_text
+
+
+def test_everyones_data_is_separate(db, telegram):
+    send(message("/follow Fed"), db)
+    send(message("/follow Nvidia", chat_id=STRANGER), db)
+    assert storage.load_follows(db, OWNER) == ["Fed"]
+    assert storage.load_follows(db, STRANGER) == ["Nvidia"]
+
+
+def test_group_chats_are_ignored(db, telegram):
+    send({"message": {"chat": {"id": -100, "type": "group"}, "text": "/today"}}, db)
+    assert telegram.sent == []
 
 
 # --- Commands -------------------------------------------------------------------
@@ -261,3 +304,23 @@ def test_today_uses_tell_me_more_buttons_when_brief_is_stored(db, telegram):
     storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
     send(message("/today"), db)
     assert telegram.last_buttons[0][0]["callback_data"] == f"more:{TODAY.isoformat()}:singapore:0"
+
+
+# --- Your name ---------------------------------------------------------------------
+
+def test_first_name_is_remembered_from_telegram(db, telegram):
+    send({"message": {"chat": {"id": OWNER}, "from": {"first_name": "Akshaya"}, "text": "/help"}}, db)
+    assert storage.load_name(db, OWNER) == "Akshaya"
+
+
+def test_name_command_changes_it_and_it_sticks(db, telegram):
+    send(message("/name Aks"), db)
+    send({"message": {"chat": {"id": OWNER}, "from": {"first_name": "Akshaya"}, "text": "/help"}}, db)
+    assert storage.load_name(db, OWNER) == "Aks"
+
+
+def test_today_greets_you_by_name(db, telegram):
+    storage.save_name(db, OWNER, "Akshaya")
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
+    send(message("/today"), db)
+    assert telegram.last_text.startswith("☀️ <b>Hi Akshaya!</b>")

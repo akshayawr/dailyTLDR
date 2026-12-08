@@ -1,5 +1,8 @@
 """
-The webhook: the web address Telegram calls whenever you message the bot.
+The webhook and the website.
+
+Telegram calls /api/webhook whenever someone messages the bot (POST requests).
+Anyone visiting dailytldr.vercel.app in a browser gets the website (GET requests).
 
 Vercel turns every Python file in the api/ folder into a web address, so this
 file becomes https://<your-project>.vercel.app/api/webhook. Vercel only runs
@@ -16,13 +19,34 @@ import json
 import os
 import sys
 import traceback
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse
 
 # Let this file import the modules in the main project folder (bot.py etc.).
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import storage  # noqa: E402
+import website  # noqa: E402
 from bot import handle_update  # noqa: E402
+from telegram_api import call  # noqa: E402
+
+SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
+
+# The bot's @username, for the website's "Get it on Telegram" button.
+# Looked up from Telegram once, then remembered while this function stays warm.
+_bot_username = None
+
+
+def bot_username():
+    global _bot_username
+    if _bot_username is None:
+        try:
+            _bot_username = call(os.environ["TELEGRAM_BOT_TOKEN"], "getMe", {})["username"]
+        except Exception:
+            traceback.print_exc()
+            return None  # the page still works, just without the button
+    return _bot_username
 
 
 def came_from_telegram(headers):
@@ -78,8 +102,24 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(b"ok")
 
     def do_GET(self):
-        """Visiting the address in a browser shows this, to check it's running."""
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        path = urlparse(self.path).path
+
+        if path.startswith("/api/webhook"):
+            # Visiting the webhook in a browser shows this, to check it's running.
+            self.respond(200, "text/plain", "TLDR Daily webhook is running ✅")
+        elif path in ("/", "/index.html"):
+            today = datetime.now(SINGAPORE_TIME).date()
+            page = website.build_page(storage.connect(), today, bot_username())
+            # Let Vercel's CDN keep a copy for 5 minutes, so lots of visitors
+            # don't each cost a trip to the database.
+            self.respond(200, "text/html", page, cache="public, s-maxage=300, stale-while-revalidate=600")
+        else:
+            self.respond(404, "text/plain", "Not found. Try https://dailytldr.vercel.app")
+
+    def respond(self, status, content_type, body, cache=None):
+        self.send_response(status)
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        if cache:
+            self.send_header("Cache-Control", cache)
         self.end_headers()
-        self.wfile.write("TLDR Daily webhook is running ✅".encode())
+        self.wfile.write(body.encode())

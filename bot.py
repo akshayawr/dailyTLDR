@@ -29,6 +29,8 @@ SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 LATEST_HEADLINES = 5  # how many headlines /sg and /world show
 MAX_FOLLOWS = 10       # how many topics you can follow
 MAX_TOPIC_LENGTH = 30
+MAX_NAME_LENGTH = 30
+MAX_SUBSCRIBERS = 200  # keeps the bot well inside the free plans it runs on
 
 # When the messages arrive, for the bot's replies. The actual times are set in
 # cron-job.org (and the backup schedules in .github/workflows) - if you change
@@ -49,6 +51,8 @@ COMMANDS = [
     ("stats", "Your reading stats"),
     ("follow", "Follow a topic, e.g. /follow Fed"),
     ("unfollow", "Stop following a topic"),
+    ("name", "Change what I call you"),
+    ("stop", "Unsubscribe and delete your data"),
     ("help", "What this bot does"),
 ]
 
@@ -74,33 +78,46 @@ def today_in_singapore():
     return datetime.now(SINGAPORE_TIME).date()
 
 
+def is_private_chat(message):
+    """The bot only works in one-to-one chats, not groups, so every brief is personal."""
+    return message.get("chat", {}).get("type", "private") == "private"
+
+
 def handle_update(update, db, bot_token, owner_chat_id):
     """Work out what kind of update this is and pass it to the right function."""
     if "callback_query" in update:
-        handle_button(update["callback_query"], db, bot_token, owner_chat_id)
+        if is_private_chat(update["callback_query"]["message"]):
+            handle_button(update["callback_query"], db, bot_token)
     elif "message" in update and "text" in update["message"]:
         message = update["message"]
         chat_id = message["chat"]["id"]
+        if not is_private_chat(message):
+            return  # ignore group chats
 
-        # For now, the bot only talks to you (its owner).
-        if str(chat_id) != str(owner_chat_id):
-            send_message(bot_token, chat_id, "🔒 TLDR Daily is private for now.")
-            return
+        # Remember your first name the first time we hear from you, so the
+        # brief can say "Hi Akshaya!". /name changes it, and that sticks.
+        first_name = message.get("from", {}).get("first_name")
+        if db and first_name and not storage.load_name(db, chat_id):
+            storage.save_name(db, chat_id, first_name[:MAX_NAME_LENGTH])
 
         text = message["text"].strip()
         if text.startswith("/"):
-            handle_command(text, chat_id, db, bot_token)
+            handle_command(text, chat_id, db, bot_token, owner_chat_id)
         else:
             handle_text(text, chat_id, db, bot_token)
 
 
 # --- Commands -----------------------------------------------------------------
 
-def handle_command(text, chat_id, db, bot_token):
+def handle_command(text, chat_id, db, bot_token, owner_chat_id=None):
     # "/today@TLDRDailyBot extra words" -> "today"
     command = text.split()[0][1:].split("@")[0].lower()
 
-    if command == "today":
+    if command == "start":
+        start(chat_id, db, bot_token)
+    elif command == "stop":
+        stop(chat_id, db, bot_token, owner_chat_id)
+    elif command == "today":
         send_today(chat_id, db, bot_token)
     elif command == "sg":
         send_latest(chat_id, bot_token, "singapore", SINGAPORE_FEEDS)
@@ -119,18 +136,63 @@ def handle_command(text, chat_id, db, bot_token):
         text = stats_message(storage.load_takeaways(db, chat_id), storage.load_saved(db, chat_id),
                              storage.load_follows(db, chat_id), today)
         send_message(bot_token, chat_id, text)
+    elif command == "name":
+        change_name(command_argument(text), chat_id, db, bot_token)
     elif command == "follow":
         follow_topic(command_argument(text), chat_id, db, bot_token)
     elif command == "unfollow":
         unfollow_topic(command_argument(text), chat_id, db, bot_token)
-    else:  # /start, /help, or anything we don't recognise
+    else:  # /help, or anything we don't recognise
         send_message(bot_token, chat_id, HELP_TEXT)
+
+
+def start(chat_id, db, bot_token):
+    """/start: subscribe to the daily brief (Telegram sends this when someone first opens the bot)."""
+    name = storage.load_name(db, chat_id)
+    hello = f"👋 Hi {escape(name, quote=False)}!" if name else "👋 Hi!"
+
+    if storage.is_subscribed(db, chat_id):
+        text = f"{hello} You're already subscribed. Your next brief arrives at {BRIEF_TIME}."
+    elif storage.count_subscribers(db) >= MAX_SUBSCRIBERS:
+        text = f"{hello} Sorry, TLDR Daily is full right now. Please try again another day."
+    else:
+        storage.subscribe(db, chat_id)
+        text = (f"{hello} You're subscribed to <b>TLDR Daily</b>.\n\n"
+                f"Every day at {BRIEF_TIME} you'll get 3 Singapore and 3 world headlines. "
+                "Tap a story's number for the key paragraphs, right here in the chat.\n\n"
+                "Want today's now? Send /today. Changed your mind? Send /stop.")
+    send_message(bot_token, chat_id, text)
+
+
+def stop(chat_id, db, bot_token, owner_chat_id):
+    """/stop: unsubscribe, and delete everything stored about this person."""
+    if str(chat_id) == str(owner_chat_id):
+        send_message(bot_token, chat_id, "You're the owner, so you always get the brief 🙂")
+        return
+    storage.unsubscribe(db, chat_id)
+    storage.delete_user_data(db, chat_id)
+    send_message(bot_token, chat_id,
+                 "👋 You've unsubscribed, and I've deleted your name, takeaways, reading list "
+                 "and topics. Send /start any time to come back.")
 
 
 def command_argument(text):
     """The words after a command: "/follow Federal Reserve" -> "Federal Reserve"."""
     parts = text.split(maxsplit=1)
     return parts[1].strip() if len(parts) > 1 else ""
+
+
+def change_name(name, chat_id, db, bot_token):
+    if not name:
+        current = storage.load_name(db, chat_id)
+        text = (f"I call you <b>{escape(current, quote=False)}</b>." if current else "I don't know your name yet.")
+        text += "\n\nTo change it, send it after the command, like <code>/name Akshaya</code>."
+    elif len(name) > MAX_NAME_LENGTH:
+        text = f"That's a bit long. Keep it under {MAX_NAME_LENGTH} characters."
+    else:
+        storage.save_name(db, chat_id, name)
+        text = f"👋 Got it, I'll call you <b>{escape(name, quote=False)}</b>."
+    send_message(bot_token, chat_id, text)
 
 
 def follow_list_text(topics):
@@ -178,7 +240,7 @@ def send_today(chat_id, db, bot_token):
     stored = storage.load_brief(db, today.isoformat()) if db else None
     if stored:
         # Picking, saving and "Tell me more" only work on the stored brief.
-        text, buttons = format_brief(today, stored, tell_me_more=True)
+        text, buttons = format_brief(today, stored, tell_me_more=True, name=storage.load_name(db, chat_id))
         buttons.append(ACTION_ROW)
     else:
         text, buttons = format_brief(today, fetch_brief_headlines())
@@ -268,7 +330,7 @@ def handle_text(text, chat_id, db, bot_token):
 
 # --- Buttons ------------------------------------------------------------------
 
-def handle_button(callback, db, bot_token, owner_chat_id):
+def handle_button(callback, db, bot_token):
     """
     A button with "callback data" was tapped. The data tells us which one:
         "skip"            - skip the current question
@@ -281,10 +343,6 @@ def handle_button(callback, db, bot_token, owner_chat_id):
     """
     chat_id = callback["message"]["chat"]["id"]
     data = callback.get("data", "")
-
-    if str(chat_id) != str(owner_chat_id):
-        answer_button(bot_token, callback["id"])
-        return
 
     if data == "skip":
         storage.clear_waiting(db, chat_id)
@@ -335,7 +393,7 @@ def send_more(chat_id, db, bot_token, day, section, index):
     brief_headlines = storage.load_brief(db, day) or {}
     headlines = brief_headlines.get(section, [])
     if index >= len(headlines):
-        send_message(bot_token, chat_id, "That brief is too old now (I keep them for 3 days). Try /today.")
+        send_message(bot_token, chat_id, "That brief is too old now (I keep them for 8 days). Try /today.")
         return
 
     headline = headlines[index]

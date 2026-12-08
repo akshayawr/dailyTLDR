@@ -48,3 +48,10 @@ def test_failure_alert_never_includes_error_details():
     # Error messages can contain the request URL, which includes the bot token.
     error = RuntimeError("https://api.telegram.org/botSECRET-TOKEN/sendMessage")
     assert "SECRET-TOKEN" not in failure_alert(error)
+
+
+def test_greeting_with_and_without_a_name():
+    from brief import greeting
+    assert greeting(date(2026, 12, 9), "Akshaya") == "☀️ <b>Hi Akshaya!</b>\nHere's your TLDR Daily for Wednesday, 09 December 2026."
+    assert greeting(date(2026, 12, 9)) == "☀️ <b>TLDR Daily</b> · Wednesday, 09 December 2026"
+    assert "&lt;b&gt;" in greeting(date(2026, 12, 9), "<b>")  # names can't break the formatting

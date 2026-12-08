@@ -14,6 +14,14 @@ import requests
 TELEGRAM_MESSAGE_LIMIT = 4096  # Telegram rejects messages longer than this
 
 
+class TelegramError(RuntimeError):
+    """Telegram said no. `status` is the error code, e.g. 403 if someone blocked the bot."""
+
+    def __init__(self, status, text):
+        super().__init__(f"Telegram error {status}: {text}")
+        self.status = status
+
+
 def call(bot_token, method, data):
     """Call any Telegram Bot API method and return Telegram's answer."""
     url = f"https://api.telegram.org/bot{bot_token}/{method}"
@@ -22,7 +30,7 @@ def call(bot_token, method, data):
     # If Telegram says something went wrong (bad token, wrong chat ID...),
     # stop with a clear error message so we notice it.
     if not response.ok:
-        raise RuntimeError(f"Telegram error {response.status_code}: {response.text}")
+        raise TelegramError(response.status_code, response.text)
     return response.json()["result"]
 
 

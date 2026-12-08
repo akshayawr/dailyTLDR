@@ -177,17 +177,18 @@ def find_followed_extras(candidates, picked, follows, skip_titles):
     return extras
 
 
-def fetch_brief_headlines(skip_titles=(), history=None, today=None, follows=()):
+def fetch_shared_brief(skip_titles=(), history=None, today=None):
     """
-    Fetch today's headlines for every section.
+    Fetch and rank today's headlines: the part of the brief that's the same
+    for everyone. The daily job does this once, then personalise()s it for
+    each subscriber.
 
-    Returns a dictionary like:
-        {"singapore": [...], "world": [...], "following": [...], "failed": ["Reuters"]}
-    where "following" has extra stories about topics you follow, and "failed"
-    lists any news sources that couldn't be reached.
+    Returns two things:
+      - the brief, like {"singapore": [...], "world": [...], "failed": ["Guardian"]}
+        ("failed" lists news sources that couldn't be reached)
+      - every candidate story, so personalise() can find followed topics in them
 
-    `history` (the past week's headlines) is used to spot developing stories,
-    and `follows` is your list of followed topics. Both are optional.
+    `history` (the past week's headlines) is used to spot developing stories.
     """
     brief_headlines = {"failed": []}
     candidates = []
@@ -197,15 +198,30 @@ def fetch_brief_headlines(skip_titles=(), history=None, today=None, follows=()):
         brief_headlines["failed"] += failed
         candidates += [h for items in headlines_per_feed for h in items[:CANDIDATES_PER_FEED]]
 
-    picked = all_headlines(brief_headlines)
-    for headline in picked:
+    for headline in all_headlines(brief_headlines):
         headline["tags"] = tags_for(headline)
-        headline["followed"] = topics_mentioned(headline, follows)
         if history:
             headline["thread"] = find_thread(headline, history, today)
+    return brief_headlines, candidates
 
-    brief_headlines["following"] = find_followed_extras(candidates, picked, follows, skip_titles)
-    return brief_headlines
+
+def personalise(brief_headlines, candidates, follows, skip_titles=()):
+    """
+    One person's copy of the brief, with their followed topics marked (📌) and
+    any extra stories about them added under "following". The shared brief
+    isn't changed, so everyone's copy starts from the same stories.
+    """
+    personal = {**brief_headlines}
+    for key in SECTIONS:
+        personal[key] = [{**h, "followed": topics_mentioned(h, follows)} for h in brief_headlines[key]]
+    personal["following"] = find_followed_extras(candidates, all_headlines(personal), follows, skip_titles)
+    return personal
+
+
+def fetch_brief_headlines(skip_titles=(), history=None, today=None, follows=()):
+    """Fetch the shared brief and personalise it, in one step (for a single person)."""
+    brief_headlines, candidates = fetch_shared_brief(skip_titles, history, today)
+    return personalise(brief_headlines, candidates, follows, skip_titles)
 
 
 def fetch_light_headlines(how_many):
@@ -223,7 +239,14 @@ def all_headlines(brief_headlines):
     return [h for key in SECTIONS for h in brief_headlines[key]]
 
 
-def format_brief(today, brief_headlines, extra_sections=(), tell_me_more=False):
+def greeting(today, name=None):
+    """The first line(s) of the brief: "☀️ Hi Akshaya!" if we know your name."""
+    if not name:
+        return f"☀️ <b>TLDR Daily</b> · {today:%A, %d %B %Y}"
+    return f"☀️ <b>Hi {escape(name, quote=False)}!</b>\nHere's your TLDR Daily for {today:%A, %d %B %Y}."
+
+
+def format_brief(today, brief_headlines, extra_sections=(), tell_me_more=False, name=None):
     """
     Put the whole message together.
 
@@ -238,7 +261,7 @@ def format_brief(today, brief_headlines, extra_sections=(), tell_me_more=False):
     """
     following = brief_headlines.get("following", [])
 
-    sections = [f"☀️ <b>TLDR Daily</b> · {today:%A, %d %B %Y}"]
+    sections = [greeting(today, name)]
     for key, (heading, _) in SECTIONS.items():
         sections.append(format_section(heading, brief_headlines[key]))
     sections.append(format_followed_section(following))
