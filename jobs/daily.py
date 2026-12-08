@@ -112,6 +112,7 @@ def send_to_everyone(db, bot_token, owner, subscribers, send_one):
             if error.status == 403 and chat_id != owner:  # they blocked the bot or deleted their account
                 print(f"Subscriber {chat_id} blocked the bot - unsubscribing them.")
                 storage.unsubscribe(db, chat_id)
+                storage.log_event(db, "leave", datetime.now(SINGAPORE_TIME).date().isoformat())
             else:
                 print(f"Couldn't send to {chat_id}: {error}")
                 failures.append((chat_id, error))

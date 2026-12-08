@@ -80,6 +80,18 @@ def send_message(bot_token, chat_id, text, buttons=None):
     return call(bot_token, "sendMessage", message)
 
 
+def send_typing(bot_token, chat_id):
+    """
+    Show "typing..." at the top of the chat while the bot works on a slow reply
+    (like fetching the news). It disappears when the reply arrives. If it fails,
+    that's fine - it's only a nicety, so we carry on without it.
+    """
+    try:
+        call(bot_token, "sendChatAction", {"chat_id": chat_id, "action": "typing"})
+    except Exception as error:
+        print(f"Couldn't show typing: {error}")
+
+
 def answer_button(bot_token, callback_query_id, text=None):
     """
     Tell Telegram we've handled a button tap. Without this, the button shows

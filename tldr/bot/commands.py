@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 
 from tldr.bot import reading_list
+from tldr.bot.admin import admin_message
 from tldr.services import storage
 from tldr.news.article import fetch_paragraphs
 from tldr.news.brief import (ACTION_ROW, SECTIONS, fetch_brief_headlines, fetch_light_headlines,
@@ -23,7 +24,7 @@ from tldr.news.feeds import SINGAPORE_FEEDS, WORLD_FEEDS
 from tldr.news.fetch import get_headlines
 from tldr.bot.reflection import format_takeaway, reply_to_takeaway, streak
 from tldr.bot.stats import stats_message
-from tldr.services.telegram_api import answer_button, send_message
+from tldr.services.telegram_api import answer_button, send_message, send_typing
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 LATEST_HEADLINES = 5  # how many headlines /sg and /world show
@@ -31,6 +32,9 @@ MAX_FOLLOWS = 10       # how many topics you can follow
 MAX_TOPIC_LENGTH = 30
 MAX_NAME_LENGTH = 30
 MAX_SUBSCRIBERS = 200  # keeps the bot well inside the free plans it runs on
+
+# Commands that fetch news live and take a few seconds, so we show "typing..." first.
+SLOW_COMMANDS = {"today", "sg", "world", "light"}
 
 # When the messages arrive, for the bot's replies. The actual times are set in
 # cron-job.org (and the backup schedules in .github/workflows) - if you change
@@ -86,13 +90,18 @@ def is_private_chat(message):
 def handle_update(update, db, bot_token, owner_chat_id):
     """Work out what kind of update this is and pass it to the right function."""
     if "callback_query" in update:
-        if is_private_chat(update["callback_query"]["message"]):
-            handle_button(update["callback_query"], db, bot_token)
+        callback = update["callback_query"]
+        if is_private_chat(callback["message"]):
+            if db:
+                storage.mark_active(db, callback["message"]["chat"]["id"], today_in_singapore().isoformat())
+            handle_button(callback, db, bot_token)
     elif "message" in update and "text" in update["message"]:
         message = update["message"]
         chat_id = message["chat"]["id"]
         if not is_private_chat(message):
             return  # ignore group chats
+        if db:
+            storage.mark_active(db, chat_id, today_in_singapore().isoformat())
 
         # Remember your first name the first time we hear from you, so the
         # brief can say "Hi Akshaya!". /name changes it, and that sticks.
@@ -112,8 +121,12 @@ def handle_update(update, db, bot_token, owner_chat_id):
 def handle_command(text, chat_id, db, bot_token, owner_chat_id=None):
     # "/today@TLDRDailyBot extra words" -> "today"
     command = text.split()[0][1:].split("@")[0].lower()
+    if command in SLOW_COMMANDS:
+        send_typing(bot_token, chat_id)
 
-    if command == "start":
+    if command == "admin" and str(chat_id) == str(owner_chat_id):
+        send_admin(chat_id, db, bot_token)
+    elif command == "start":
         start(chat_id, db, bot_token)
     elif command == "stop":
         stop(chat_id, db, bot_token, owner_chat_id)
@@ -157,6 +170,7 @@ def start(chat_id, db, bot_token):
         text = f"{hello} Sorry, TLDR Daily is full right now. Please try again another day."
     else:
         storage.subscribe(db, chat_id)
+        storage.log_event(db, "join", today_in_singapore().isoformat())
         text = (f"{hello} You're subscribed to <b>TLDR Daily</b>.\n\n"
                 f"Every day at {BRIEF_TIME} you'll get 3 Singapore and 3 world headlines. "
                 "Tap a story's number for the key paragraphs, right here in the chat.\n\n"
@@ -169,11 +183,29 @@ def stop(chat_id, db, bot_token, owner_chat_id):
     if str(chat_id) == str(owner_chat_id):
         send_message(bot_token, chat_id, "You're the owner, so you always get the brief 🙂")
         return
+    if storage.is_subscribed(db, chat_id):
+        storage.log_event(db, "leave", today_in_singapore().isoformat())
     storage.unsubscribe(db, chat_id)
     storage.delete_user_data(db, chat_id)
     send_message(bot_token, chat_id,
                  "👋 You've unsubscribed, and I've deleted your name, takeaways, reading list "
                  "and topics. Send /start any time to come back.")
+
+
+def send_admin(chat_id, db, bot_token):
+    """/admin (owner only): subscribers, joins and leaves, and how many people actually use it."""
+    today = today_in_singapore()
+    week = [(today - timedelta(days=n)).isoformat() for n in range(7)]
+    # Only count people who are still subscribed, so the percentage makes sense.
+    subscribers = set(storage.load_subscribers(db))
+    text = admin_message(
+        len(subscribers),
+        storage.load_events(db),
+        storage.active_users(db, week) & subscribers,
+        storage.active_users(db, [today.isoformat()]) & subscribers,
+        today,
+    )
+    send_message(bot_token, chat_id, text)
 
 
 def command_argument(text):
@@ -363,6 +395,7 @@ def handle_button(callback, db, bot_token):
     elif data.startswith("more:"):
         _, day, section, index = data.split(":")
         answer_button(bot_token, callback["id"])
+        send_typing(bot_token, chat_id)  # reading the article takes a second or two
         send_more(chat_id, db, bot_token, day, section, int(index))
     elif data.startswith("done:"):
         saved = storage.load_saved(db, chat_id)

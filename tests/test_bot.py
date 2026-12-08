@@ -33,6 +33,7 @@ def telegram(monkeypatch):
     fake = FakeTelegram()
     monkeypatch.setattr(bot, "send_message", fake.send_message)
     monkeypatch.setattr(bot, "answer_button", fake.answer_button)
+    monkeypatch.setattr(bot, "send_typing", fake.send_typing)
     monkeypatch.setattr(bot, "today_in_singapore", lambda: TODAY)
     # Pretend every article's opening paragraph is this, instead of downloading it.
     monkeypatch.setattr(bot, "fetch_paragraphs", lambda url, skip_text="": ["The article's first paragraph."])
@@ -324,3 +325,35 @@ def test_today_greets_you_by_name(db, telegram):
     storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
     send(message("/today"), db)
     assert telegram.last_text.startswith("☀️ <b>Hi Akshaya!</b>")
+
+
+# --- Typing indicator and /admin --------------------------------------------------------
+
+def test_slow_commands_show_typing_first(db, telegram, monkeypatch):
+    monkeypatch.setattr(bot, "fetch_light_headlines", lambda n: [])
+    send(message("/light"), db)
+    assert telegram.typing == [OWNER]
+
+
+def test_quick_commands_dont_show_typing(db, telegram):
+    send(message("/help"), db)
+    assert telegram.typing == []
+
+
+def test_admin_shows_subscribers_and_activity(db, telegram):
+    send(message("/start", chat_id=STRANGER), db)   # joins, and is active
+    send(message("/start", chat_id=333), db)
+    send(message("/stop", chat_id=333), db)         # joins and leaves
+    storage.subscribe(db, OWNER)
+
+    send(message("/admin"), db)
+
+    text = telegram.last_text
+    assert "Subscribers: <b>2</b>" in text
+    assert "+2 joined · −1 left" in text
+    assert "Active in the past 7 days: <b>2</b> (100% of subscribers)" in text  # 333 left, so isn't counted
+
+
+def test_admin_is_owner_only(db, telegram):
+    send(message("/admin", chat_id=STRANGER), db)
+    assert telegram.last_text == bot.HELP_TEXT

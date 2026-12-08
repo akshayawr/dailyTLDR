@@ -43,6 +43,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
 - The news is fetched and ranked **once** a day, then personalised for each subscriber. If one person has blocked the bot, they're unsubscribed and everyone else still gets their brief.
 - `/stop` unsubscribes and **deletes** everything stored about that person.
+- An owner-only `/admin` command shows subscribers, joins and leaves, and how many people actually used the bot in the past week.
 
 **Commands:** `/today` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/name` · `/stop` · `/help`
 
@@ -50,7 +51,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 131 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 135 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -98,6 +99,7 @@ dailyTLDR/
 │   │   └── recap.py          The Sunday week in review
 │   ├── bot/                  Talking to people
 │   │   ├── commands.py       Replies to commands, takeaways and button taps
+│   │   ├── admin.py          The owner-only /admin summary
 │   │   ├── reflection.py     Recall, streak and journal logic
 │   │   ├── reading_list.py   Saving stories for later
 │   │   └── stats.py          The /stats summary
@@ -106,7 +108,7 @@ dailyTLDR/
 │   │   ├── storage.py        The Upstash Redis database
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
 │   └── website.py            The website: today's brief and the past week
-├── tests/                    131 automated tests, run on every push
+├── tests/                    135 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 

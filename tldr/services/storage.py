@@ -17,6 +17,8 @@ The keys we use:
     saved:<chat>            your reading list (stories saved for later)
     light:<chat>            the last /light stories shown (kept for 1 day)
     name:<chat>             what the bot calls you, e.g. "Akshaya"
+    active:2026-12-08       everyone who used the bot that day (kept for 8 days, for /admin)
+    events                  a log of joins and leaves, newest first (for /admin)
 
 Every function takes `db` (the database connection) as its first argument.
 That lets the tests pass in a pretend database instead of a real one.
@@ -93,6 +95,32 @@ def load_subscribers(db):
 
 def count_subscribers(db):
     return db.scard("subscribers")
+
+
+# --- Activity, for /admin -----------------------------------------------------------
+
+def mark_active(db, chat_id, day):
+    """Note that someone used the bot (sent a message or tapped a button) on `day`."""
+    db.sadd(f"active:{day}", str(chat_id))
+    db.expire(f"active:{day}", EIGHT_DAYS)
+
+
+def active_users(db, days):
+    """Everyone who used the bot on any of `days` (each person counted once)."""
+    users = set()
+    for day in days:
+        users.update(db.smembers(f"active:{day}") or [])
+    return users
+
+
+def log_event(db, kind, day):
+    """Record a "join" or "leave" on `day`."""
+    db.lpush("events", json.dumps({"kind": kind, "date": day}))
+    db.ltrim("events", 0, 999)  # keep the newest 1000
+
+
+def load_events(db):
+    return [json.loads(raw) for raw in db.lrange("events", 0, 999)]
 
 
 def delete_user_data(db, chat_id):

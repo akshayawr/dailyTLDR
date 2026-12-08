@@ -48,6 +48,9 @@ class FakeRedis:
     def scard(self, key):
         return len(self.data.get(key, set()))
 
+    def expire(self, key, seconds):
+        pass  # the fake database never deletes anything on its own
+
 
 class FakeTelegram:
     """Records the messages the bot would send, instead of sending them."""
@@ -55,12 +58,16 @@ class FakeTelegram:
     def __init__(self):
         self.sent = []          # (chat_id, text, buttons) for each message
         self.button_answers = []  # popup texts for answered button taps
+        self.typing = []          # chats that were shown "typing.."
 
     def send_message(self, bot_token, chat_id, text, buttons=None):
         self.sent.append((chat_id, text, buttons))
 
     def answer_button(self, bot_token, callback_query_id, text=None):
         self.button_answers.append(text)
+
+    def send_typing(self, bot_token, chat_id):
+        self.typing.append(chat_id)
 
     @property
     def last_text(self):
