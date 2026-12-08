@@ -60,6 +60,11 @@ COMMANDS = [
     ("help", "What this bot does"),
 ]
 
+# Only shown in the owner's (your) menu. See jobs/setup_webhook.py.
+OWNER_COMMANDS = [
+    ("admin", "Subscribers and activity (only you see this)"),
+]
+
 HELP_TEXT = (
     "☀️ <b>TLDR Daily</b>\n\n"
     f"Every day at {BRIEF_TIME} I send you 3 Singapore and 3 world headlines.\n\n"

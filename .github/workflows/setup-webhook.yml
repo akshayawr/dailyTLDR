@@ -32,6 +32,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}  # so /admin shows in your menu only
           # Passed in as an environment variable (not pasted into the command)
           # so that whatever is typed in the box can't run as a shell command.
           WEBHOOK_URL: ${{ inputs.url }}

@@ -242,11 +242,41 @@ PAGE = Template("""<!doctype html>
 
   /* Hero: navy night sky with a sunrise glow at the bottom */
   .hero {
-    position: relative; overflow: hidden; text-align: center; color: var(--on-navy);
-    background:
-      radial-gradient(ellipse 60% 45% at 50% 100%, rgba(246, 185, 59, 0.35), transparent 70%),
-      linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
+    position: relative; overflow: hidden; isolation: isolate; text-align: center; color: var(--on-navy);
+    background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
     padding: 72px 0 96px;
+  }
+  .hero .wrap { position: relative; z-index: 1; }
+
+  /* The sunrise: a sun that rises from below the bottom edge, and a glow that warms up.
+     Both sit behind the hero's content and don't block anything. */
+  .horizon, .sun { position: absolute; left: 50%; pointer-events: none; z-index: 0; }
+  .horizon {
+    bottom: -30%; width: 140%; height: 90%; transform: translateX(-50%);
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(246, 185, 59, 0.38), transparent 70%);
+    animation: warm-up 2s ease-out both;
+  }
+  .sun {
+    bottom: -150px; width: 300px; height: 300px; margin-left: -150px; border-radius: 50%;
+    background: radial-gradient(circle, #ffcf5c 0%, #f6a93b 40%, rgba(246, 169, 59, 0) 70%);
+    opacity: 0.8;
+    animation: rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes rise { from { transform: translateY(140px) scale(0.8); opacity: 0; } to { transform: none; opacity: 0.8; } }
+  @keyframes warm-up { from { opacity: 0; } to { opacity: 1; } }
+
+  /* The hero's content fades up, one piece after another. */
+  .hero .wrap > * { animation: fade-up 0.7s ease-out both; }
+  .hero .wrap > :nth-child(1) { animation-delay: 0.15s; }
+  .hero .wrap > :nth-child(2) { animation-delay: 0.3s; }
+  .hero .wrap > :nth-child(3) { animation-delay: 0.45s; }
+  .hero .wrap > :nth-child(4) { animation-delay: 0.6s; }
+  .hero .wrap > :nth-child(5) { animation-delay: 0.75s; }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* People who've asked their device to reduce motion get the still version. */
+  @media (prefers-reduced-motion: reduce) {
+    .horizon, .sun, .hero .wrap > * { animation: none; }
   }
   .logo {
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
@@ -380,6 +410,8 @@ PAGE = Template("""<!doctype html>
 <body>
 
 <header class="hero">
+  <div class="horizon" aria-hidden="true"></div>
+  <div class="sun" aria-hidden="true"></div>
   <div class="wrap">
     <div class="logo" aria-hidden="true">
       <small>daily</small><b>TLDR</b>
@@ -387,7 +419,7 @@ PAGE = Template("""<!doctype html>
     </div>
     <h1>TLDR <span>Daily</span></h1>
     <p class="lede">Singapore + world news in 2 minutes. Lands in your Telegram every day at $brief_time. No doomscrolling.</p>
-    $hero_button
+    <div class="cta">$hero_button</div>
     <p class="fine">Free · no sign-up · unsubscribe anytime with /stop</p>
   </div>
 </header>

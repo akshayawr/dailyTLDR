@@ -357,3 +357,8 @@ def test_admin_shows_subscribers_and_activity(db, telegram):
 def test_admin_is_owner_only(db, telegram):
     send(message("/admin", chat_id=STRANGER), db)
     assert telegram.last_text == bot.HELP_TEXT
+
+
+def test_admin_is_only_in_the_owners_menu():
+    assert "admin" not in [name for name, _ in bot.COMMANDS]
+    assert "admin" in [name for name, _ in bot.OWNER_COMMANDS]

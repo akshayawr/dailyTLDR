@@ -7,8 +7,12 @@ GitHub Actions ("Set up webhook" workflow) so your secrets never touch your lapt
 
 import os
 
-from tldr.bot.commands import COMMANDS
+from tldr.bot.commands import COMMANDS, OWNER_COMMANDS
 from tldr.services.telegram_api import call
+
+
+def as_telegram_commands(commands):
+    return [{"command": name, "description": description} for name, description in commands]
 
 
 def main():
@@ -28,10 +32,17 @@ def main():
     })
     print(f"Webhook set to {url}")
 
-    call(bot_token, "setMyCommands", {
-        "commands": [{"command": name, "description": description} for name, description in COMMANDS],
-    })
+    # Everyone's menu.
+    call(bot_token, "setMyCommands", {"commands": as_telegram_commands(COMMANDS)})
     print("Command menu set:", ", ".join(f"/{name}" for name, _ in COMMANDS))
+
+    # Your menu (the owner's) also has /admin. Telegram lets a bot show a
+    # different menu in one particular chat - that's what "scope" does here.
+    call(bot_token, "setMyCommands", {
+        "commands": as_telegram_commands(COMMANDS + OWNER_COMMANDS),
+        "scope": {"type": "chat", "chat_id": int(os.environ["TELEGRAM_CHAT_ID"])},
+    })
+    print("Owner's menu also has:", ", ".join(f"/{name}" for name, _ in OWNER_COMMANDS))
 
     info = call(bot_token, "getWebhookInfo", {})
     if info.get("last_error_message"):
