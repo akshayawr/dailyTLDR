@@ -34,6 +34,8 @@ def telegram(monkeypatch):
     monkeypatch.setattr(bot, "send_message", fake.send_message)
     monkeypatch.setattr(bot, "answer_button", fake.answer_button)
     monkeypatch.setattr(bot, "today_in_singapore", lambda: TODAY)
+    # Pretend every article's opening paragraph is this, instead of downloading it.
+    monkeypatch.setattr(bot, "fetch_paragraphs", lambda url, skip_text="": ["The article's first paragraph."])
     return fake
 
 
@@ -92,7 +94,7 @@ def test_answering_a_recall_question_saves_it_and_shows_the_summary(db, telegram
     saved = storage.load_takeaways(db, OWNER)
     assert saved[0]["text"] == "The government gave out more grants"
     assert saved[0]["date"] == "2026-12-10"
-    assert "Ministers unveiled new grants." in telegram.last_text
+    assert "The article's first paragraph." in telegram.last_text
     assert "1-day streak" in telegram.last_text
     assert storage.get_waiting(db, OWNER) is None  # the question is answered
 
@@ -228,3 +230,34 @@ def test_today_shows_pick_and_save_buttons_when_brief_is_stored(db, telegram):
     storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
     send(message("/today"), db)
     assert telegram.last_buttons[-1][1]["callback_data"] == "save"
+
+
+# --- Tell me more ----------------------------------------------------------------
+
+def test_tell_me_more_shows_the_article_opening(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [{**STORY, "source": "CNA"}], "world": [], "failed": []})
+
+    send(button_tap(f"more:{TODAY.isoformat()}:singapore:0"), db)
+
+    assert "Budget 2027 announced" in telegram.last_text
+    assert "The article's first paragraph." in telegram.last_text
+    open_button, save_button = telegram.last_buttons[0]
+    assert open_button["url"] == "https://example.com/budget"
+    assert save_button["callback_data"] == "save:singapore:0"
+
+
+def test_tell_me_more_on_an_older_brief_has_no_save_button(db, telegram):
+    storage.save_brief(db, "2026-12-09", {"singapore": [{**STORY, "source": "CNA"}], "world": [], "failed": []})
+    send(button_tap("more:2026-12-09:singapore:0"), db)
+    assert len(telegram.last_buttons[0]) == 1
+
+
+def test_tell_me_more_on_an_expired_brief(db, telegram):
+    send(button_tap("more:2026-12-01:world:0"), db)
+    assert "too old" in telegram.last_text
+
+
+def test_today_uses_tell_me_more_buttons_when_brief_is_stored(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
+    send(message("/today"), db)
+    assert telegram.last_buttons[0][0]["callback_data"] == f"more:{TODAY.isoformat()}:singapore:0"

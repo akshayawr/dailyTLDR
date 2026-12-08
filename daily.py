@@ -48,7 +48,7 @@ def failure_alert(error):
     return alert
 
 
-def build_daily_brief(today, history, takeaways, follows, saved, include_recap):
+def build_daily_brief(today, history, takeaways, follows, saved, include_recap, tell_me_more=False):
     """Fetch the news and build the message. Returns (headlines, text, buttons)."""
     headlines = fetch_brief_headlines(recently_sent_titles(history), history, today, follows)
 
@@ -59,7 +59,7 @@ def build_daily_brief(today, history, takeaways, follows, saved, include_recap):
         extra_sections.append(reminder_section(saved))
     extra_sections.append(streak_line(takeaways, today))
 
-    text, buttons = format_brief(today, headlines, extra_sections)
+    text, buttons = format_brief(today, headlines, extra_sections, tell_me_more)
     return headlines, text, buttons
 
 
@@ -112,7 +112,8 @@ def main():
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
 
     try:
-        headlines, text, buttons = build_daily_brief(today, history, takeaways, follows, saved, include_recap)
+        headlines, text, buttons = build_daily_brief(
+            today, history, takeaways, follows, saved, include_recap, tell_me_more=bool(db))
         if db:
             buttons.append(ACTION_ROW)
         send_message(bot_token, chat_id, text, buttons)

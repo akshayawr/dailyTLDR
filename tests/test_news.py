@@ -100,3 +100,8 @@ def test_sources_are_mixed():
     picked = rank_headlines([cna, st], how_many=3)
 
     assert [h["source"] for h in picked] == ["CNA", "ST", "CNA"]
+
+
+def test_blurb_uses_only_the_first_paragraph_of_the_summary():
+    summary = "<p>Athlete found dead at home is latest in string of cases</p><p>The athlete was 20 years old.</p>"
+    assert make_blurb(summary, "Title") == "Athlete found dead at home is latest in string of cases"

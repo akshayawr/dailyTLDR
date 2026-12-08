@@ -15,6 +15,9 @@ SINGAPORE_FEEDS = [
     {
         "name": "Straits Times",
         "url": "https://www.straitstimes.com/news/singapore/rss.xml",
+        # Most ST articles need a subscription. When a free outlet covers the
+        # same story, the brief links to that one instead.
+        "paywalled": True,
     },
 ]
 
@@ -24,10 +27,13 @@ WORLD_FEEDS = [
         "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
     },
     {
-        # Reuters shut down its own RSS feeds in 2020, so we use a free
-        # Google News search that only returns reuters.com articles.
-        "name": "Reuters",
-        "url": "https://news.google.com/rss/search?q=site:reuters.com+world&hl=en-SG&gl=SG&ceid=SG:en",
+        # Free to read, and its feed has the longest summaries of any source we tried.
+        # (We used to use Reuters, but its feed had no summaries at all.)
+        "name": "Guardian",
+        "url": "https://www.theguardian.com/world/rss",
+        # The Guardian blocks automated readers, so "Tell me more" can only show
+        # its summary. When BBC covers the same story, the brief uses BBC's version.
+        "unreadable": True,
     },
 ]
 
@@ -41,6 +47,15 @@ LIGHT_FEEDS = [
         "name": "Good News Network",
         "url": "https://www.goodnewsnetwork.org/feed/",
     },
+]
+
+# Singapore stories that mention these go lower in the ranking: individual
+# crime and court cases are rarely what you need to know about the day.
+# (Only used for Singapore, because "killed" or "court" in world news is
+# often the big story, like a war or a landmark ruling.)
+LOW_PRIORITY_WORDS = [
+    "arrested", "charged", "jailed", "fined", "sentenced", "court", "missing",
+    "molest", "robbery", "stabbing", "accident", "allegedly", "suspect", "police",
 ]
 
 # How many headlines to show in each section.

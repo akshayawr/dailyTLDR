@@ -78,14 +78,21 @@ def deep_read_question(headline):
     )
 
 
-def reply_to_takeaway(question, streak_days):
-    """What the bot says after you answer a question."""
+def reply_to_takeaway(question, streak_days, paragraphs=()):
+    """
+    What the bot says after you answer a question. For a recall question,
+    `paragraphs` (the article's opening paragraphs, if we could read them)
+    are shown so you can compare. Otherwise it falls back to the feed summary.
+    """
     headline = question["headline"]
     lines = []
     if question["kind"] == "recall":
-        # Show the real summary so you can compare it with what you remembered.
+        # Show what the story was really about, to compare with what you remembered.
         lines.append("Here's what it was about:")
-        lines.append(f"<i>{escape(headline['blurb'], quote=False)}</i>")
+        if paragraphs:
+            lines += [escape(paragraph, quote=False) for paragraph in paragraphs]
+        else:
+            lines.append(f"<i>{escape(headline['blurb'], quote=False)}</i>")
         lines.append(f'<a href="{escape(headline["link"], quote=True)}">Read the full story</a>')
         lines.append("")
     lines.append(f"✍️ Saved to your journal · <b>{streak_days}-day streak</b>")

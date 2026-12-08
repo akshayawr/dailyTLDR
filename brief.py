@@ -8,7 +8,7 @@ so the brief looks the same wherever it comes from.
 from datetime import date
 from html import escape
 
-from feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, SINGAPORE_FEEDS, WORLD_FEEDS
+from feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, LOW_PRIORITY_WORDS, SINGAPORE_FEEDS, WORLD_FEEDS
 from glossary import jargon_section
 from news import CANDIDATES_PER_FEED, fetch_all, mentions, rank_headlines, same_story
 from tags import tags_for
@@ -20,6 +20,7 @@ SECTIONS = {
     "world": ("🌍 World", "🌍"),
 }
 FEEDS = {"singapore": SINGAPORE_FEEDS, "world": WORLD_FEEDS}
+PAYWALLED = {feed["name"] for feed in SINGAPORE_FEEDS + WORLD_FEEDS if feed.get("paywalled")}
 
 MAX_FOLLOWED_EXTRAS = 3  # extra stories about topics you follow, beyond the top 3s
 
@@ -28,6 +29,22 @@ ACTION_ROW = [
     {"text": "📖 Pick one to read", "callback_data": "pick"},
     {"text": "🔖 Save for later", "callback_data": "save"},
 ]
+
+
+def singapore_priority(headline):
+    """
+    How worth-reading a Singapore story is, for ranking: +1 if it's tagged
+    (it affects your wallet, daily life...), -1 if it's an individual crime
+    or court case. Stories covered by several outlets still always come first.
+    """
+    text = f"{headline['title']} {headline['blurb']}"
+    score = 1 if tags_for(headline) else 0
+    if any(mentions(text, word) for word in LOW_PRIORITY_WORDS):
+        score -= 1
+    return score
+
+
+PRIORITY = {"singapore": singapore_priority, "world": None}
 
 # /light skips any story that mentions one of these, even from the lighter feeds.
 HEAVY_WORDS = [
@@ -53,7 +70,9 @@ def format_headline(number, headline):
 
     # The outlets, then any tags and topics you follow:  — CNA · 💰 Your wallet · 📌 Fed
     # (.get() because briefs saved before these features existed don't have them.)
-    details = headline["covered_by"] + headline.get("tags", [])
+    # 🔒 marks outlets that usually need a subscription to read.
+    outlets = [f"{name} 🔒" if name in PAYWALLED else name for name in headline["covered_by"]]
+    details = outlets + headline.get("tags", [])
     details += [f"📌 {escape(topic, quote=False)}" for topic in headline.get("followed", [])]
     lines.append(f"— {' · '.join(details)}")
 
@@ -90,6 +109,49 @@ def format_followed_section(headlines):
 def link_buttons(flag, headlines):
     """One row of "read more" buttons for a section: [🇸🇬 1] [🇸🇬 2] [🇸🇬 3]"""
     return [{"text": f"{flag} {i}", "url": h["link"]} for i, h in enumerate(headlines, start=1)]
+
+
+def more_buttons(day, key, flag, headlines):
+    """
+    Like link_buttons, but each one opens "Tell me more" in the chat instead.
+    The button remembers the brief's date, so tapping it days later still
+    opens the right story.
+    """
+    return [{"text": f"{flag} {i}", "callback_data": f"more:{day}:{key}:{i - 1}"}
+            for i in range(1, len(headlines) + 1)]
+
+
+def tell_me_more_message(headline, paragraphs, save_callback):
+    """
+    The "Tell me more" message: the article's opening paragraphs (or the feed
+    summary if the site wouldn't let us read it), any jargon explained, and
+    buttons to open the full article or save it for later.
+    """
+    outlets = [f"{name} 🔒" if name in PAYWALLED else name for name in headline["covered_by"]]
+    details = outlets + headline.get("tags", [])
+    lines = [f"📰 <b>{escape(headline['title'], quote=False)}</b>", f"— {' · '.join(details)}", ""]
+
+    if paragraphs:
+        lines += [escape(paragraph, quote=False) + "\n" for paragraph in paragraphs]
+    else:
+        if headline["blurb"]:
+            lines.append(f"<i>{escape(headline['blurb'], quote=False)}</i>\n")
+        lines.append("<i>This site doesn't let me read the article, so tap below to open it.</i>\n")
+
+    thread = headline.get("thread")
+    if thread:
+        day = date.fromisoformat(thread["date"])
+        lines.append(f"🧵 Follow-up to {day:%a}'s: <i>{escape(thread['title'], quote=False)}</i>\n")
+
+    # Explain jargon from the full paragraphs, not just the headline.
+    jargon = jargon_section([{"title": headline["title"], "blurb": " ".join(paragraphs + [headline["blurb"]])}])
+    if jargon:
+        lines.append(jargon)
+
+    open_label = "Open full article 🔒" if headline["source"] in PAYWALLED else "Open full article"
+    buttons = [[{"text": open_label, "url": headline["link"]},
+                {"text": "🔖 Save for later", "callback_data": save_callback}]]
+    return "\n".join(lines).strip(), buttons
 
 
 def topics_mentioned(headline, follows):
@@ -131,7 +193,7 @@ def fetch_brief_headlines(skip_titles=(), history=None, today=None, follows=()):
     candidates = []
     for key, feeds in FEEDS.items():
         headlines_per_feed, failed = fetch_all(feeds)
-        brief_headlines[key] = rank_headlines(headlines_per_feed, HEADLINES_PER_SECTION, skip_titles)
+        brief_headlines[key] = rank_headlines(headlines_per_feed, HEADLINES_PER_SECTION, skip_titles, PRIORITY[key])
         brief_headlines["failed"] += failed
         candidates += [h for items in headlines_per_feed for h in items[:CANDIDATES_PER_FEED]]
 
@@ -161,13 +223,16 @@ def all_headlines(brief_headlines):
     return [h for key in SECTIONS for h in brief_headlines[key]]
 
 
-def format_brief(today, brief_headlines, extra_sections=()):
+def format_brief(today, brief_headlines, extra_sections=(), tell_me_more=False):
     """
     Put the whole message together.
 
     `extra_sections` are optional extra bits of text (like the Sunday recap or
     your streak) that go after the headlines. To add a new feature, write a
     function that returns its text and pass it in here.
+
+    With `tell_me_more`, the story buttons open "Tell me more" in the chat
+    (this needs the brief saved in the database). Otherwise they open the article.
 
     Returns two things: the message text and its buttons.
     """
@@ -186,10 +251,16 @@ def format_brief(today, brief_headlines, extra_sections=()):
         footer.append("🔥 = covered by multiple outlets")
     if brief_headlines["failed"]:
         footer.append(f"⚠️ Couldn't reach: {', '.join(brief_headlines['failed'])}")
+    if tell_me_more:
+        footer.append("Tap a number below for more on that story")
     if footer:
         sections.append("<i>" + "\n".join(footer) + "</i>")
 
-    buttons = [link_buttons(flag, brief_headlines[key]) for key, (_, flag) in SECTIONS.items()]
+    if tell_me_more:
+        buttons = [more_buttons(today.isoformat(), key, flag, brief_headlines[key])
+                   for key, (_, flag) in SECTIONS.items()]
+    else:
+        buttons = [link_buttons(flag, brief_headlines[key]) for key, (_, flag) in SECTIONS.items()]
     buttons = [row for row in buttons if row]  # drop empty rows
 
     return "\n\n".join(sections), buttons

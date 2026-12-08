@@ -14,7 +14,10 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 ## Features
 
 **The daily brief (12 PM)**
-- 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, Reuters), each with a one-line summary and a read-more button.
+- 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, The Guardian), each with a one-line summary.
+- **📰 Tell me more:** feed summaries are only about one sentence long, which isn't enough to understand a story. Tapping a story's number makes the bot fetch the article and send its opening paragraphs in the chat, with any jargon in them explained. The recall feature uses these paragraphs too.
+- **Smarter ranking:** stories covered by several outlets come first. In the Singapore section, stories that affect daily life rank above individual crime and court cases.
+- **Fewer walls:** when a paywalled (🔒 Straits Times) or bot-blocking (The Guardian) outlet shares a story with an easier-to-read one, the brief links to the easier one.
 - **🔥 Top-story detection:** a story reported by several outlets is probably the most important, so the bot compares headlines across sources by their key words. Stories with multiple outlets go first, even when each outlet words its headline differently.
 - **No repeats:** headlines sent in the past 7 days are never sent again.
 - **📅 Sunday recap:** the week's 5 biggest stories, plus everything I wrote that week.
@@ -40,7 +43,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 93 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 108 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -76,6 +79,7 @@ Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Tele
 | `bot.py` | Replies to commands, takeaways and button taps |
 | `brief.py` | Fetches and formats the brief |
 | `news.py` | Downloads feeds, cleans text, detects shared stories, ranks headlines |
+| `article.py` | Reads an article's opening paragraphs for "Tell me more" |
 | `reflection.py` | Recall, streak and journal logic (no internet or database, easy to test) |
 | `threads.py` | Spots developing stories across the past week |
 | `glossary.py` | The jargon buster's terms and meanings |
@@ -107,4 +111,6 @@ pytest                               # run the tests
 - [x] Recall questions, deep reads, journal and streak
 - [x] Developing stories, jargon buster, tags, followed topics
 - [x] Reading list, `/stats`, `/light`
+- [x] Tell me more, smarter ranking, readable-outlet preference
+- [ ] Buttons with words, less clutter, typing indicator, history in Upstash, token expiry reminder
 - [ ] Let anyone subscribe

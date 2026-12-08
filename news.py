@@ -40,6 +40,10 @@ def clean_text(text):
 
 def make_blurb(summary, title):
     """Turn an article's summary into a short, one-line blurb."""
+    # Some feeds (like The Guardian) put several paragraphs in the summary.
+    # Only the first one is the actual summary.
+    if "</p>" in summary:
+        summary = summary.split("</p>")[0]
     blurb = clean_text(summary)
 
     # Some feeds (like Google News) just repeat the title as the summary.
@@ -109,7 +113,7 @@ def fetch_feed(feed):
     for entry in parsed.entries:
         title = clean_text(entry.get("title", ""))
 
-        # Google News adds " - Reuters" to the end of every title. Remove it.
+        # Some feeds (like Google News) add " - Outlet name" to every title. Remove it.
         title = title.removesuffix(" - " + feed["name"])
 
         if not title or not entry.get("link"):
@@ -120,6 +124,8 @@ def fetch_feed(feed):
             "blurb": make_blurb(entry.get("summary", ""), title),
             "link": entry["link"],
             "source": feed["name"],
+            "paywalled": feed.get("paywalled", False),
+            "unreadable": feed.get("unreadable", False),
         })
     return headlines
 
@@ -137,14 +143,32 @@ def take_turns(lists):
     return merged
 
 
-def rank_headlines(headlines_per_feed, how_many, skip_titles=()):
+def needs_better_version(headline):
+    """Whether this outlet is hard to read: behind a paywall, or blocks "Tell me more"."""
+    return headline.get("paywalled") or headline.get("unreadable")
+
+
+def better_version(headline, candidates):
+    """If an easier-to-read outlet covers the same story, its version of it."""
+    for other in candidates:
+        if (not needs_better_version(other) and other["source"] in headline["covered_by"]
+                and same_story(headline["title"], other["title"])):
+            return other
+    return None
+
+
+def rank_headlines(headlines_per_feed, how_many, skip_titles=(), priority=None):
     """
     Choose the best `how_many` headlines.
 
     1. Mix the feeds together, taking turns, so the sources are balanced.
     2. Find out how many outlets are covering each story. A story that
        several outlets report on is probably the most important, so it goes first.
-    3. Skip headlines we already sent recently, and don't show the same story twice.
+    3. Among stories with the same coverage, use `priority` (optional): a
+       function that gives each headline a score, higher = more worth reading.
+    4. Skip headlines we already sent recently, and don't show the same story twice.
+    5. If a story's outlet is hard to read (paywalled, or blocks "Tell me more")
+       but an easier outlet covers it too, use that one instead.
     """
     candidates = take_turns([items[:CANDIDATES_PER_FEED] for items in headlines_per_feed])
 
@@ -156,14 +180,19 @@ def rank_headlines(headlines_per_feed, how_many, skip_titles=()):
         # Put this headline's own source first, then the others alphabetically.
         headline["covered_by"] = [headline["source"]] + sorted(sources - {headline["source"]})
 
-    # Most-covered stories first. Python's sort is "stable", so stories with
-    # equal coverage stay in their mixed, newest-first order.
-    candidates.sort(key=lambda headline: len(headline["covered_by"]), reverse=True)
+    # Most-covered stories first, then the highest priority. Python's sort is
+    # "stable", so stories that tie stay in their mixed, newest-first order.
+    def sort_key(headline):
+        return len(headline["covered_by"]), priority(headline) if priority else 0
+
+    candidates.sort(key=sort_key, reverse=True)
 
     picked = []
     for headline in candidates:
         if len(picked) == how_many:
             break
+        if needs_better_version(headline):
+            headline = better_version(headline, candidates) or headline
         if headline["title"] in skip_titles:
             continue
         if any(same_story(headline["title"], chosen["title"]) for chosen in picked):

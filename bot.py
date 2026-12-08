@@ -16,8 +16,9 @@ from html import escape
 
 import reading_list
 import storage
+from article import fetch_paragraphs
 from brief import (ACTION_ROW, SECTIONS, fetch_brief_headlines, fetch_light_headlines,
-                   format_brief, format_section, link_buttons)
+                   format_brief, format_section, link_buttons, tell_me_more_message)
 from feeds import SINGAPORE_FEEDS, WORLD_FEEDS
 from news import get_headlines
 from reflection import format_takeaway, reply_to_takeaway, streak
@@ -174,12 +175,13 @@ def unfollow_topic(topic, chat_id, db, bot_token):
 def send_today(chat_id, db, bot_token):
     """Re-send today's brief. If it hasn't been sent yet, build a fresh one instead."""
     today = today_in_singapore()
-    headlines = storage.load_brief(db, today.isoformat()) if db else None
-    if not headlines:
-        headlines = fetch_brief_headlines()
-    text, buttons = format_brief(today, headlines)
-    if db and storage.load_brief(db, today.isoformat()):
-        buttons.append(ACTION_ROW)  # picking and saving only work on the stored brief
+    stored = storage.load_brief(db, today.isoformat()) if db else None
+    if stored:
+        # Picking, saving and "Tell me more" only work on the stored brief.
+        text, buttons = format_brief(today, stored, tell_me_more=True)
+        buttons.append(ACTION_ROW)
+    else:
+        text, buttons = format_brief(today, fetch_brief_headlines())
     send_message(bot_token, chat_id, text, buttons)
 
 
@@ -257,7 +259,11 @@ def handle_text(text, chat_id, db, bot_token):
     storage.clear_waiting(db, chat_id)
 
     days = streak(storage.load_takeaways(db, chat_id), today)
-    send_message(bot_token, chat_id, reply_to_takeaway(question, days))
+    # For a recall question, show the article's opening (not just the one-line summary).
+    paragraphs = []
+    if question["kind"] == "recall":
+        paragraphs = fetch_paragraphs(headline["link"], skip_text=headline.get("blurb", ""))[:2]
+    send_message(bot_token, chat_id, reply_to_takeaway(question, days, paragraphs))
 
 
 # --- Buttons ------------------------------------------------------------------
@@ -270,6 +276,7 @@ def handle_button(callback, db, bot_token, owner_chat_id):
         "pick:world:2"    - you chose the 3rd world story (counting from 0)
         "save"            - show the stories you can save for later
         "save:light:0"    - save the 1st /light story to your reading list
+        "more:2026-12-08:world:1" - "Tell me more" about the 2nd world story that day
         "done:7"          - tick story number 7 off your reading list
     """
     chat_id = callback["message"]["chat"]["id"]
@@ -295,6 +302,10 @@ def handle_button(callback, db, bot_token, owner_chat_id):
     elif data.startswith("save:"):
         _, section, index = data.split(":")
         answer_button(bot_token, callback["id"], save_for_later(chat_id, db, section, int(index)))
+    elif data.startswith("more:"):
+        _, day, section, index = data.split(":")
+        answer_button(bot_token, callback["id"])
+        send_more(chat_id, db, bot_token, day, section, int(index))
     elif data.startswith("done:"):
         saved = storage.load_saved(db, chat_id)
         storage.save_saved(db, chat_id, reading_list.remove_story(saved, int(data.split(":")[1])))
@@ -317,6 +328,23 @@ def show_story_options(chat_id, db, bot_token, action, question):
     ]
     buttons = [row for row in buttons if row]  # drop empty rows
     send_message(bot_token, chat_id, question, buttons)
+
+
+def send_more(chat_id, db, bot_token, day, section, index):
+    """"Tell me more": the opening paragraphs of one story from a brief."""
+    brief_headlines = storage.load_brief(db, day) or {}
+    headlines = brief_headlines.get(section, [])
+    if index >= len(headlines):
+        send_message(bot_token, chat_id, "That brief is too old now (I keep them for 3 days). Try /today.")
+        return
+
+    headline = headlines[index]
+    paragraphs = fetch_paragraphs(headline["link"], skip_text=headline["blurb"])
+    # The save button only works for today's brief, since saving looks it up by today's date.
+    text, buttons = tell_me_more_message(headline, paragraphs, f"save:{section}:{index}")
+    if day != today_in_singapore().isoformat():
+        buttons[0] = buttons[0][:1]  # drop the save button for older briefs
+    send_message(bot_token, chat_id, text, buttons)
 
 
 def save_for_later(chat_id, db, section, index):
