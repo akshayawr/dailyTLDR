@@ -1,5 +1,5 @@
 """
-TLDR Daily - the morning job. GitHub Actions runs this file every day at 7:30 AM.
+TLDR Daily - the daily brief. GitHub Actions runs this file every day at 12 PM.
 
 What it does:
   1. Fetches the latest Singapore and world headlines from RSS feeds,
@@ -11,9 +11,10 @@ What it does:
   If anything goes wrong, it sends you an alert instead.
 
 Run it yourself:
-  - Preview only (prints the message, sends nothing):  DRY_RUN=1 python morning.py
-  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python morning.py
-  - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python morning.py
+  - Preview only (prints the message, sends nothing):  DRY_RUN=1 python daily.py
+  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python daily.py
+  - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python daily.py
+  - Send even if today's brief already went out:  FORCE=1 python daily.py
 """
 
 import os
@@ -48,9 +49,9 @@ def failure_alert(error):
     return alert
 
 
-def build_morning_brief(today, history, takeaways, include_recap):
+def build_daily_brief(today, history, takeaways, follows, include_recap):
     """Fetch the news and build the message. Returns (headlines, text, buttons)."""
-    headlines = fetch_brief_headlines(recently_sent_titles(history))
+    headlines = fetch_brief_headlines(recently_sent_titles(history), history, today, follows)
 
     extra_sections = []
     if include_recap:
@@ -91,11 +92,18 @@ def main():
     db = storage.connect()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
     takeaways = storage.load_takeaways(db, chat_id) if db else []
+    follows = storage.load_follows(db, chat_id) if db else []
 
     if os.environ.get("DRY_RUN"):
-        _, text, buttons = build_morning_brief(today, history, takeaways, include_recap)
+        _, text, buttons = build_daily_brief(today, history, takeaways, follows, include_recap)
         print(text)
         print("\nButtons:", [[button["text"] for button in row] for row in buttons])
+        return
+
+    # The brief can be started by more than one trigger (cron-job.org at 12:00,
+    # plus GitHub's own schedule as a backup). Only the first one should send it.
+    if today.isoformat() in history and not os.environ.get("FORCE"):
+        print("Today's brief was already sent - skipping. (Set FORCE=1 to send it anyway.)")
         return
 
     # These come from GitHub Secrets (or your terminal when testing).
@@ -103,12 +111,13 @@ def main():
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
 
     try:
-        headlines, text, buttons = build_morning_brief(today, history, takeaways, include_recap)
+        headlines, text, buttons = build_daily_brief(today, history, takeaways, follows, include_recap)
         if db:
             buttons.append(PICK_BUTTON)
         send_message(bot_token, chat_id, text, buttons)
 
-        history = add_today(history, today, all_headlines(headlines))
+        # Remember everything that was sent, including the 📌 extras, so none of it repeats.
+        history = add_today(history, today, all_headlines(headlines) + headlines["following"])
         save_history(HISTORY_FILE, history)
 
         if db:

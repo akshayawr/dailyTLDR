@@ -71,7 +71,7 @@ def test_unknown_commands_show_help(db, telegram):
     assert telegram.last_text == bot.HELP_TEXT
 
 
-def test_today_resends_this_mornings_brief(db, telegram):
+def test_today_resends_todays_brief(db, telegram):
     storage.save_brief(db, TODAY.isoformat(), {"singapore": [STORY], "world": [], "failed": []})
     send(message("/today"), db)
     assert "Budget 2027 announced" in telegram.last_text
@@ -129,9 +129,52 @@ def test_choosing_a_story_saves_the_pick(db, telegram):
     send(button_tap("pick:singapore:0"), db)
 
     assert storage.load_pick(db, OWNER, TODAY.isoformat())["title"] == "Budget 2027 announced"
-    assert "9 PM" in telegram.last_text
+    assert bot.CHECKIN_TIME in telegram.last_text
 
 
 def test_choosing_a_story_from_an_expired_brief(db, telegram):
     send(button_tap("pick:world:2"), db)
     assert "expired" in telegram.last_text
+
+
+# --- The evening check-in is only sent once a day -------------------------------
+
+def test_checkin_is_remembered_per_day(db):
+    assert not storage.checkin_sent(db, OWNER, "2026-12-10")
+    storage.mark_checkin_sent(db, OWNER, "2026-12-10")
+    assert storage.checkin_sent(db, OWNER, "2026-12-10")
+    assert not storage.checkin_sent(db, OWNER, "2026-12-11")
+
+
+# --- Following topics ------------------------------------------------------------
+
+def test_follow_a_topic(db, telegram):
+    send(message("/follow Fed"), db)
+    assert storage.load_follows(db, OWNER) == ["Fed"]
+    assert "Following <b>Fed</b>" in telegram.last_text
+
+
+def test_follow_the_same_topic_twice(db, telegram):
+    send(message("/follow Fed"), db)
+    send(message("/follow fed"), db)
+    assert storage.load_follows(db, OWNER) == ["Fed"]
+    assert "already following" in telegram.last_text
+
+
+def test_follow_with_no_topic_lists_your_topics(db, telegram):
+    storage.save_follows(db, OWNER, ["Fed", "Nvidia"])
+    send(message("/follow"), db)
+    assert "<b>Fed</b>, <b>Nvidia</b>" in telegram.last_text
+
+
+def test_follow_limit(db, telegram):
+    storage.save_follows(db, OWNER, [f"topic {n}" for n in range(bot.MAX_FOLLOWS)])
+    send(message("/follow one more"), db)
+    assert len(storage.load_follows(db, OWNER)) == bot.MAX_FOLLOWS
+    assert "/unfollow" in telegram.last_text
+
+
+def test_unfollow_a_topic(db, telegram):
+    storage.save_follows(db, OWNER, ["Fed", "Nvidia"])
+    send(message("/unfollow fed"), db)
+    assert storage.load_follows(db, OWNER) == ["Nvidia"]

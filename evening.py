@@ -1,7 +1,7 @@
 """
 TLDR Daily - the evening job. GitHub Actions runs this file every day at 9 PM.
 
-If you picked a story to read properly this morning, it asks you to sum it
+If you picked a story to read properly earlier today, it asks you to sum it
 up in one line. If you didn't pick one, it does nothing - no nagging.
 """
 
@@ -39,8 +39,15 @@ def main():
         print("Already wrote about today's pick - nothing to do.")
         return
 
+    # Like the daily brief, this can be started by more than one trigger.
+    # Only the first one should send the check-in.
+    if storage.checkin_sent(db, chat_id, today) and not os.environ.get("FORCE"):
+        print("Already sent today's check-in - skipping.")
+        return
+
     send_message(bot_token, chat_id, deep_read_question(pick), skip_button())
     storage.set_waiting(db, chat_id, {"kind": "deep_read", "headline": pick})
+    storage.mark_checkin_sent(db, chat_id, today)
     print("Check-in sent!")
 
 

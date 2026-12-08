@@ -23,6 +23,14 @@ from telegram_api import answer_button, send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 LATEST_HEADLINES = 5  # how many headlines /sg and /world show
+MAX_FOLLOWS = 10       # how many topics you can follow
+MAX_TOPIC_LENGTH = 30
+
+# When the messages arrive, for the bot's replies. The actual times are set in
+# cron-job.org (and the backup schedules in .github/workflows) - if you change
+# them there, change them here too.
+BRIEF_TIME = "12 PM"
+CHECKIN_TIME = "9 PM"
 
 # The bot's commands. setup_webhook.py sends this list to Telegram, so it
 # appears in the chat's Menu button.
@@ -32,17 +40,24 @@ COMMANDS = [
     ("world", "Latest world headlines"),
     ("streak", "See your streak"),
     ("journal", "Your recent takeaways"),
+    ("follow", "Follow a topic, e.g. /follow Fed"),
+    ("unfollow", "Stop following a topic"),
     ("help", "What this bot does"),
 ]
 
 HELP_TEXT = (
     "☀️ <b>TLDR Daily</b>\n\n"
-    "Every morning at 7:30 I send you 3 Singapore and 3 world headlines.\n\n"
+    f"Every day at {BRIEF_TIME} I send you 3 Singapore and 3 world headlines.\n\n"
     "To help the news actually stick:\n"
     "🧠 I'll ask what you remember about yesterday's big story. Reply in your own words, "
     "then I'll show you what it was really about.\n"
-    "📖 Tap <b>Pick one to read properly</b> on the brief, and I'll check in at 9 PM.\n"
+    f"📖 Tap <b>Pick one to read properly</b> on the brief, and I'll check in at {CHECKIN_TIME}.\n"
     "✍️ Each day you write a takeaway adds to your streak.\n\n"
+    "To help the news make sense:\n"
+    "🧵 If a story continues one from earlier in the week, I'll show you the earlier headline.\n"
+    "📘 I'll explain jargon like GDP or CPF when it comes up.\n"
+    "🏷️ Tags show why a story matters to you, like 💰 Your wallet.\n"
+    "📌 Follow topics with /follow, and I'll flag every story about them.\n\n"
     + "\n".join(f"/{name} - {description}" for name, description in COMMANDS)
 )
 
@@ -87,12 +102,61 @@ def handle_command(text, chat_id, db, bot_token):
         send_streak(chat_id, db, bot_token)
     elif command == "journal":
         send_journal(chat_id, db, bot_token)
+    elif command == "follow":
+        follow_topic(command_argument(text), chat_id, db, bot_token)
+    elif command == "unfollow":
+        unfollow_topic(command_argument(text), chat_id, db, bot_token)
     else:  # /start, /help, or anything we don't recognise
         send_message(bot_token, chat_id, HELP_TEXT)
 
 
+def command_argument(text):
+    """The words after a command: "/follow Federal Reserve" -> "Federal Reserve"."""
+    parts = text.split(maxsplit=1)
+    return parts[1].strip() if len(parts) > 1 else ""
+
+
+def follow_list_text(topics):
+    if not topics:
+        return "📌 You're not following any topics yet."
+    return "📌 You're following: " + ", ".join(f"<b>{escape(t, quote=False)}</b>" for t in topics)
+
+
+def follow_topic(topic, chat_id, db, bot_token):
+    topics = storage.load_follows(db, chat_id)
+    if not topic:
+        text = (f"{follow_list_text(topics)}\n\n"
+                "To follow a topic, send it after the command, like <code>/follow Fed</code> "
+                "or <code>/follow Nvidia</code>. I'll flag stories about it in your daily brief.")
+    elif len(topic) > MAX_TOPIC_LENGTH:
+        text = f"That's a bit long. Keep topics under {MAX_TOPIC_LENGTH} characters, like a name or a short phrase."
+    elif topic.lower() in (t.lower() for t in topics):
+        text = f"You're already following <b>{escape(topic, quote=False)}</b>."
+    elif len(topics) >= MAX_FOLLOWS:
+        text = f"You can follow up to {MAX_FOLLOWS} topics. Use /unfollow to make room."
+    else:
+        topics.append(topic)
+        storage.save_follows(db, chat_id, topics)
+        text = (f"📌 Following <b>{escape(topic, quote=False)}</b>. "
+                "I'll flag stories about it in your daily brief, even ones that don't make the top 3.")
+    send_message(bot_token, chat_id, text)
+
+
+def unfollow_topic(topic, chat_id, db, bot_token):
+    topics = storage.load_follows(db, chat_id)
+    remaining = [t for t in topics if t.lower() != topic.lower()]
+    if not topic:
+        text = f"{follow_list_text(topics)}\n\nTo stop following one, send e.g. <code>/unfollow Fed</code>."
+    elif len(remaining) == len(topics):
+        text = f"You weren't following <b>{escape(topic, quote=False)}</b>.\n{follow_list_text(topics)}"
+    else:
+        storage.save_follows(db, chat_id, remaining)
+        text = f"Stopped following <b>{escape(topic, quote=False)}</b>."
+    send_message(bot_token, chat_id, text)
+
+
 def send_today(chat_id, db, bot_token):
-    """Re-send this morning's brief. Before 7:30 AM, build a fresh one instead."""
+    """Re-send today's brief. If it hasn't been sent yet, build a fresh one instead."""
     today = today_in_singapore()
     headlines = storage.load_brief(db, today.isoformat()) if db else None
     if not headlines:
@@ -187,7 +251,7 @@ def handle_button(callback, db, bot_token, owner_chat_id):
 def show_pick_options(chat_id, db, bot_token):
     headlines = storage.load_brief(db, today_in_singapore().isoformat())
     if not headlines:
-        send_message(bot_token, chat_id, "There's no brief for today yet. Try again after 7:30 AM.")
+        send_message(bot_token, chat_id, f"There's no brief for today yet. Try again after {BRIEF_TIME}.")
         return
 
     buttons = [
@@ -210,5 +274,5 @@ def save_pick(chat_id, db, bot_token, section, index):
 
     title = escape(headline["title"], quote=False)
     text = (f"📖 Good pick: <b>{title}</b>\n\n"
-            "Take your time with it. I'll check in at 9 PM to hear what you took away.")
+            f"Take your time with it. I'll check in at {CHECKIN_TIME} to hear what you took away.")
     send_message(bot_token, chat_id, text, [[{"text": "Open the article", "url": headline["link"]}]])

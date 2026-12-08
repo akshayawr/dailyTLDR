@@ -24,7 +24,7 @@ def streak(takeaways, today):
     How many days in a row you've written at least one takeaway.
 
     If you haven't written one yet today, the streak counts up to yesterday,
-    so it doesn't look "broken" first thing in the morning.
+    so it doesn't look "broken" before you've had a chance to write.
     """
     days = {date.fromisoformat(t["date"]) for t in takeaways}
     day = today if today in days else today - timedelta(days=1)
@@ -73,7 +73,7 @@ def deep_read_question(headline):
     title = escape(headline["title"], quote=False)
     return (
         "🌙 <b>Deep read check-in</b>\n\n"
-        f"This morning you picked: <b>{title}</b>\n\n"
+        f"Earlier today you picked: <b>{title}</b>\n\n"
         "In one line, what was it about?"
     )
 

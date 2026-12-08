@@ -2,7 +2,7 @@
 Remembers which headlines were sent, so the bot doesn't repeat them.
 
 The history is saved in a small JSON file in the repo (data/sent_history.json).
-After each morning's run, GitHub Actions commits the updated file back to
+After each day's run, GitHub Actions commits the updated file back to
 the repo, so tomorrow's run can read it. It looks like this:
 
     {
@@ -49,7 +49,7 @@ def add_today(history, today, headlines):
     `today` is a date object. Returns the updated history.
     """
     # Add to the day's list rather than replacing it, in case the bot runs
-    # more than once in a day (e.g. a manual test run after the morning one).
+    # more than once in a day (e.g. a manual test run after the scheduled one).
     history.setdefault(today.isoformat(), []).extend(
         {"title": h["title"], "blurb": h["blurb"], "link": h["link"], "covered_by": h["covered_by"]}
         for h in headlines

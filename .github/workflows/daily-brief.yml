@@ -1,22 +1,29 @@
-# GitHub Actions workflow: tells GitHub's free servers to run morning.py on a schedule.
+# GitHub Actions workflow: tells GitHub's free servers to run daily.py on a schedule.
 
 name: Daily Brief
 
 on:
-  # Run automatically every day.
-  # Cron times are in UTC. 7:30 AM Singapore (UTC+8) = 11:30 PM UTC the day before.
+  # The main trigger is cron-job.org, which starts this workflow at exactly
+  # 12:00 PM Singapore time through the "workflow_dispatch" below.
+  #
+  # GitHub's own schedule is only a backup: it can run hours late. If the brief
+  # was already sent today, daily.py skips, so the backup never sends a double.
+  # Cron times are in UTC. 12:30 PM Singapore (UTC+8) = 4:30 AM UTC.
   # Format: minute hour day-of-month month day-of-week
   schedule:
-    - cron: "30 23 * * *"
+    - cron: "30 4 * * *"
 
-  # Also adds a "Run workflow" button on GitHub, for manual testing.
-  # The checkbox lets you include the Sunday recap on any day.
+  # Lets cron-job.org (and you, with the "Run workflow" button) start it.
   workflow_dispatch:
     inputs:
       recap:
         description: "Include the Sunday recap (for testing)"
         type: boolean
         default: false
+      force:
+        description: "Send even if today's brief was already sent"
+        type: boolean
+        default: true
 
 # Allows this workflow to commit the updated history file back to the repo.
 permissions:
@@ -39,7 +46,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Send the brief
-        run: python morning.py
+        run: python daily.py
         env:
           # Read from Settings > Secrets and variables > Actions on GitHub.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -49,10 +56,12 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           # "1" if the recap checkbox was ticked, otherwise empty.
           RECAP: ${{ inputs.recap && '1' || '' }}
+          # "1" if the force checkbox was ticked. Empty for scheduled runs.
+          FORCE: ${{ inputs.force && '1' || '' }}
 
       # Save which headlines were sent, so tomorrow's brief doesn't repeat them.
       # This daily commit also stops GitHub from pausing the schedule after 60 quiet days.
-      # "always()" means this runs even if a later part of the morning job failed,
+      # "always()" means this runs even if a later part of the daily job failed,
       # so headlines that were already sent are still remembered.
       - name: Save sent-headline history
         if: always()

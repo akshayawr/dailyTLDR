@@ -10,7 +10,9 @@ The keys we use:
     brief:2026-12-08        today's headlines (kept for 3 days)
     pick:<chat>:2026-12-08  the story you chose to read properly that day
     waiting:<chat>          the question the bot is waiting for you to answer
+    checkin:<chat>:2026-12-08  set once the evening check-in was sent that day
     takeaways:<chat>        everything you've written, newest first
+    follows:<chat>          the topics you follow, e.g. ["Fed", "Nvidia"]
 
 Every function takes `db` (the database connection) as its first argument.
 That lets the tests pass in a pretend database instead of a real one.
@@ -43,7 +45,8 @@ def connect():
 # Redis stores text, so we turn Python lists/dicts into JSON text to save them,
 # and back again when loading.
 
-def _save(db, key, value, expires_in):
+def _save(db, key, value, expires_in=None):
+    """Save `value` under `key`. It's deleted after `expires_in` seconds, or kept forever if None."""
     db.set(key, json.dumps(value, ensure_ascii=False), ex=expires_in)
 
 
@@ -85,6 +88,26 @@ def get_waiting(db, chat_id):
 
 def clear_waiting(db, chat_id):
     db.delete(f"waiting:{chat_id}")
+
+
+# --- Whether the evening check-in was already sent ---------------------------
+
+def mark_checkin_sent(db, chat_id, day):
+    db.set(f"checkin:{chat_id}:{day}", "1", ex=THREE_DAYS)
+
+
+def checkin_sent(db, chat_id, day):
+    return db.get(f"checkin:{chat_id}:{day}") is not None
+
+
+# --- Topics you follow ---------------------------------------------------------
+
+def load_follows(db, chat_id):
+    return _load(db, f"follows:{chat_id}") or []
+
+
+def save_follows(db, chat_id, topics):
+    _save(db, f"follows:{chat_id}", topics)
 
 
 # --- Your takeaways (the journal) --------------------------------------------

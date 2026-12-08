@@ -57,6 +57,18 @@ def make_blurb(summary, title):
     return first_sentence
 
 
+def mentions(text, phrase):
+    """
+    Whether `text` mentions `phrase` as a whole word or phrase (plural allowed).
+
+    Lowercase phrases match any capitalisation: "tariff" matches "Tariffs".
+    Phrases with capitals must match exactly, so "MAS" doesn't match "Christmas"
+    or "mas", and "Budget" (Singapore's Budget) doesn't match "budget airline".
+    """
+    flags = re.IGNORECASE if phrase.islower() else 0
+    return re.search(r"\b" + re.escape(phrase) + r"s?\b", text, flags) is not None
+
+
 def important_words(title):
     """
     The words in a title that say what the story is about.
@@ -160,11 +172,11 @@ def rank_headlines(headlines_per_feed, how_many, skip_titles=()):
     return picked
 
 
-def get_headlines(feeds, how_many, skip_titles=()):
+def fetch_all(feeds):
     """
-    Fetch all the feeds and pick the best headlines.
+    Download several feeds. Returns two things: a list of headlines for each
+    feed, and the names of any feeds that failed.
 
-    Returns two things: the headlines, and the names of any feeds that failed.
     If one feed is down, we keep going with the others instead of crashing.
     """
     headlines_per_feed = []
@@ -175,5 +187,13 @@ def get_headlines(feeds, how_many, skip_titles=()):
         except Exception as error:
             print(f"Warning: could not read {feed['name']}: {error}")
             failed_sources.append(feed["name"])
+    return headlines_per_feed, failed_sources
 
+
+def get_headlines(feeds, how_many, skip_titles=()):
+    """
+    Fetch all the feeds and pick the best headlines.
+    Returns two things: the headlines, and the names of any feeds that failed.
+    """
+    headlines_per_feed, failed_sources = fetch_all(feeds)
     return rank_headlines(headlines_per_feed, how_many, skip_titles), failed_sources
