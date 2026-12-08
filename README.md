@@ -49,8 +49,8 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 **Engineering**
 - **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
-- **Resilient:** if a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 128 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
+- **Tested:** 131 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -106,7 +106,7 @@ dailyTLDR/
 │   │   ├── storage.py        The Upstash Redis database
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
 │   └── website.py            The website: today's brief and the past week
-├── tests/                    128 automated tests, run on every push
+├── tests/                    131 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 

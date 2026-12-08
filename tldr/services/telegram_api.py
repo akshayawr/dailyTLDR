@@ -8,10 +8,15 @@ request to api.telegram.org with our bot token and the name of a "method"
 
 import html
 import re
+import time
 
 import requests
 
 TELEGRAM_MESSAGE_LIMIT = 4096  # Telegram rejects messages longer than this
+
+# If the connection drops (a brief network hiccup), try again after these
+# pauses: 1 second, then 3 seconds. So up to 3 tries in total.
+RETRY_PAUSES = [1, 3]
 
 
 class TelegramError(RuntimeError):
@@ -25,7 +30,18 @@ class TelegramError(RuntimeError):
 def call(bot_token, method, data):
     """Call any Telegram Bot API method and return Telegram's answer."""
     url = f"https://api.telegram.org/bot{bot_token}/{method}"
-    response = requests.post(url, json=data, timeout=30)
+
+    # Only dropped connections are retried. If Telegram answers with an error
+    # (e.g. a wrong token, or someone blocked the bot), trying again won't help.
+    for pause in RETRY_PAUSES + [None]:
+        try:
+            response = requests.post(url, json=data, timeout=30)
+            break
+        except requests.ConnectionError:
+            if pause is None:
+                raise  # out of tries
+            print(f"Connection to Telegram dropped ({method}) - trying again in {pause}s.")
+            time.sleep(pause)
 
     # If Telegram says something went wrong (bad token, wrong chat ID...),
     # stop with a clear error message so we notice it.
