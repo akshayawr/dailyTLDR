@@ -1,11 +1,11 @@
-"""Tests for sending the daily brief to every subscriber (daily.py). Run them with:  pytest"""
+"""Tests for sending the daily brief to every subscriber (jobs/daily.py). Run them with:  pytest"""
 
 import pytest
 
-import daily
-import storage
-from brief import personalise
-from telegram_api import TelegramError
+from jobs import daily
+from tldr.services import storage
+from tldr.news.brief import personalise
+from tldr.services.telegram_api import TelegramError
 from tests.fakes import FakeRedis, FakeTelegram
 
 OWNER = "111"

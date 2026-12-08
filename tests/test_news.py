@@ -1,12 +1,12 @@
 """
-Tests for news.py. Run them with:  pytest
+Tests for tldr/news/fetch.py. Run them with:  pytest
 
 Each test calls a function with example input and checks ("asserts") that the
 output is what we expect. None of these tests use the internet - they use
 made-up headlines, so they're fast and always give the same result.
 """
 
-from news import clean_text, make_blurb, rank_headlines, same_story, take_turns
+from tldr.news.fetch import clean_text, make_blurb, rank_headlines, same_story, take_turns
 
 
 def headline(title, source):

@@ -12,7 +12,7 @@ must match exactly ("MAS" won't match "Christmas").
 
 from html import escape
 
-from news import mentions
+from tldr.news.fetch import mentions
 
 MAX_TERMS = 3  # at most this many explanations per brief
 

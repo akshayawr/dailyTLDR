@@ -1,4 +1,4 @@
-# Runs evening.py every night: if you picked a story to read properly that
+# Runs jobs/evening.py every night: if you picked a story to read properly that
 # day, the bot asks you to sum it up in one line.
 
 name: Evening Check-in
@@ -6,7 +6,7 @@ name: Evening Check-in
 on:
   # Like the daily brief: cron-job.org starts this at exactly 9:00 PM Singapore
   # time, and GitHub's schedule is a backup (9:30 PM = 1:30 PM UTC). If the
-  # check-in was already sent today, evening.py skips.
+  # check-in was already sent today, jobs/evening.py skips.
   schedule:
     - cron: "30 13 * * *"
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Send the check-in
-        run: python evening.py
+        run: python -m jobs.evening
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

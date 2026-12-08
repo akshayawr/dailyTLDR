@@ -1,8 +1,8 @@
-"""Tests for reflection.py (recall, streak and journal logic). Run them with:  pytest"""
+"""Tests for tldr/bot/reflection.py (recall, streak and journal logic). Run them with:  pytest"""
 
 from datetime import date
 
-from reflection import choose_recall_story, journal_section, reply_to_takeaway, streak
+from tldr.bot.reflection import choose_recall_story, journal_section, reply_to_takeaway, streak
 
 TODAY = date(2026, 12, 10)
 

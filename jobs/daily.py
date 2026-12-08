@@ -11,25 +11,25 @@ What it does:
   On Sundays, it also adds a recap of the week, their takeaways and reading list.
   If anything goes wrong, it sends the owner (you) an alert.
 
-Run it yourself:
-  - Preview only (prints the message, sends nothing):  DRY_RUN=1 python daily.py
-  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python daily.py
-  - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python daily.py
-  - Send even if today's brief already went out:  FORCE=1 python daily.py
+Run it yourself, from the project folder (the one with README.md):
+  - Preview only (prints the message, sends nothing):  DRY_RUN=1 python -m jobs.daily
+  - Preview with the Sunday recap on any day:  RECAP=1 DRY_RUN=1 python -m jobs.daily
+  - Really send it:  set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, then  python -m jobs.daily
+  - Send even if today's brief already went out:  FORCE=1 python -m jobs.daily
 """
 
 import os
 import time
 from datetime import datetime, timedelta, timezone
 
-import storage
-from brief import ACTION_ROW, all_headlines, fetch_shared_brief, format_brief, personalise
-from history import add_today, load_history, recently_sent_titles, save_history
-from reading_list import reminder_section
-from recap import week_in_review_section
-from reflection import (choose_recall_story, journal_section, recall_question,
+from tldr.services import storage
+from tldr.news.brief import ACTION_ROW, all_headlines, fetch_shared_brief, format_brief, personalise
+from tldr.services.history import add_today, load_history, recently_sent_titles, save_history
+from tldr.bot.reading_list import reminder_section
+from tldr.news.recap import week_in_review_section
+from tldr.bot.reflection import (choose_recall_story, journal_section, recall_question,
                         skip_button, streak_line)
-from telegram_api import TelegramError, send_message
+from tldr.services.telegram_api import TelegramError, send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"

@@ -14,8 +14,8 @@ built in, so there's nothing else to load.
 from datetime import date, timedelta
 from html import escape
 
-import storage
-from brief import PAYWALLED, SECTIONS
+from tldr.services import storage
+from tldr.news.brief import PAYWALLED, SECTIONS
 
 DAYS_SHOWN = 7
 REPO_URL = "https://github.com/akshayawr/dailyTLDR"

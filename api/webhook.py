@@ -8,9 +8,9 @@ Vercel turns every Python file in the api/ folder into a web address, so this
 file becomes https://<your-project>.vercel.app/api/webhook. Vercel only runs
 it when a request arrives, so it costs nothing while nobody is messaging.
 
-The actual reply logic lives in bot.py. This file just:
+The actual reply logic lives in tldr/bot/commands.py. This file just:
   1. checks the request really came from Telegram,
-  2. reads the update and hands it to bot.py,
+  2. reads the update and hands it to tldr/bot/commands.py,
   3. tells Telegram "got it" (200 OK).
 """
 
@@ -23,13 +23,13 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-# Let this file import the modules in the main project folder (bot.py etc.).
+# Let this file import the tldr package from the main project folder.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import storage  # noqa: E402
-import website  # noqa: E402
-from bot import handle_update  # noqa: E402
-from telegram_api import call  # noqa: E402
+from tldr.services import storage  # noqa: E402
+from tldr import website  # noqa: E402
+from tldr.bot.commands import handle_update  # noqa: E402
+from tldr.services.telegram_api import call  # noqa: E402
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 
@@ -51,7 +51,7 @@ def bot_username():
 
 def came_from_telegram(headers):
     """
-    When we registered the webhook (setup_webhook.py), we gave Telegram a secret
+    When we registered the webhook (jobs/setup_webhook.py), we gave Telegram a secret
     password. Telegram sends it with every request. Anyone else who finds the web
     address won't know it, so their requests are rejected.
     """
@@ -64,7 +64,7 @@ def came_from_telegram(headers):
         print("Rejected: TELEGRAM_WEBHOOK_SECRET isn't set on Vercel (redeploy after adding it).")
         return False
     if not received:
-        print("Rejected: the request had no secret. Was setup_webhook.py run?")
+        print("Rejected: the request had no secret. Was the Set up webhook workflow run?")
         return False
 
     # compare_digest compares safely, without leaking hints through timing.

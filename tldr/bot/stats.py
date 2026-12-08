@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import date, timedelta
 from html import escape
 
-from reflection import streak
+from tldr.bot.reflection import streak
 
 TOP_TAGS = 3
 

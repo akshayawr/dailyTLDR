@@ -3,9 +3,9 @@ Tests for reading more than the headline: the article reader, smarter
 ranking and preferring free outlets. Run them with:  pytest
 """
 
-from article import pick_paragraphs
-from brief import singapore_priority, tell_me_more_message
-from news import rank_headlines
+from tldr.news.article import pick_paragraphs
+from tldr.news.brief import singapore_priority, tell_me_more_message
+from tldr.news.fetch import rank_headlines
 
 ARTICLE_HTML = """
 <html><body>

@@ -8,7 +8,7 @@ Keywords in lowercase match any capitalisation and plurals ("price" matches
 "Prices"). Keywords with capitals must match exactly ("AI" won't match "said").
 """
 
-from news import mentions
+from tldr.news.fetch import mentions
 
 MAX_TAGS = 2  # at most this many tags per story, so the brief stays tidy
 

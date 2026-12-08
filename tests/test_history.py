@@ -1,8 +1,8 @@
-"""Tests for history.py. Run them with:  pytest"""
+"""Tests for tldr/services/history.py. Run them with:  pytest"""
 
 from datetime import date
 
-from history import add_today, load_history, recently_sent_titles, save_history
+from tldr.services.history import add_today, load_history, recently_sent_titles, save_history
 
 
 def headline(title):

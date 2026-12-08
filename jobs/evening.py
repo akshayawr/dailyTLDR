@@ -8,10 +8,10 @@ them to sum it up in one line. Anyone who didn't pick one hears nothing - no nag
 import os
 from datetime import datetime, timedelta, timezone
 
-import storage
-from daily import send_to_everyone
-from reflection import deep_read_question, skip_button
-from telegram_api import send_message
+from tldr.services import storage
+from jobs.daily import send_to_everyone
+from tldr.bot.reflection import deep_read_question, skip_button
+from tldr.services.telegram_api import send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 

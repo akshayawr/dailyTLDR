@@ -1,9 +1,9 @@
-"""Tests for the message formatting in brief.py and daily.py. Run them with:  pytest"""
+"""Tests for the message formatting in tldr/news/brief.py and jobs/daily.py. Run them with:  pytest"""
 
 from datetime import date
 
-from brief import format_brief, format_headline
-from daily import failure_alert
+from tldr.news.brief import format_brief, format_headline
+from jobs.daily import failure_alert
 
 
 def headline(title, *outlets, blurb=""):
@@ -51,7 +51,7 @@ def test_failure_alert_never_includes_error_details():
 
 
 def test_greeting_with_and_without_a_name():
-    from brief import greeting
+    from tldr.news.brief import greeting
     assert greeting(date(2026, 12, 9), "Akshaya") == "☀️ <b>Hi Akshaya!</b>\nHere's your TLDR Daily for Wednesday, 09 December 2026."
     assert greeting(date(2026, 12, 9)) == "☀️ <b>TLDR Daily</b> · Wednesday, 09 December 2026"
     assert "&lt;b&gt;" in greeting(date(2026, 12, 9), "<b>")  # names can't break the formatting

@@ -1,4 +1,4 @@
-# GitHub Actions workflow: tells GitHub's free servers to run daily.py on a schedule.
+# GitHub Actions workflow: tells GitHub's free servers to run jobs/daily.py on a schedule.
 
 name: Daily Brief
 
@@ -7,7 +7,7 @@ on:
   # 12:00 PM Singapore time through the "workflow_dispatch" below.
   #
   # GitHub's own schedule is only a backup: it can run hours late. If the brief
-  # was already sent today, daily.py skips, so the backup never sends a double.
+  # was already sent today, jobs/daily.py skips, so the backup never sends a double.
   # Cron times are in UTC. 12:30 PM Singapore (UTC+8) = 4:30 AM UTC.
   # Format: minute hour day-of-month month day-of-week
   schedule:
@@ -46,7 +46,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Send the brief
-        run: python daily.py
+        run: python -m jobs.daily
         env:
           # Read from Settings > Secrets and variables > Actions on GitHub.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

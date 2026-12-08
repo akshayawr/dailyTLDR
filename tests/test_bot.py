@@ -1,5 +1,5 @@
 """
-Tests for bot.py: what the bot replies to messages and button taps.
+Tests for tldr/bot/commands.py: what the bot replies to messages and button taps.
 
 These use a fake database and a fake Telegram (see fakes.py), so we can
 check whole conversations without the internet or sending real messages.
@@ -10,8 +10,8 @@ from datetime import date
 
 import pytest
 
-import bot
-import storage
+from tldr.bot import commands as bot
+from tldr.services import storage
 from tests.fakes import FakeRedis, FakeTelegram
 
 OWNER = 111
@@ -29,7 +29,7 @@ def db():
 
 @pytest.fixture
 def telegram(monkeypatch):
-    """Swap the real Telegram functions in bot.py for the fake ones."""
+    """Swap the real Telegram functions in the bot's code for the fake ones."""
     fake = FakeTelegram()
     monkeypatch.setattr(bot, "send_message", fake.send_message)
     monkeypatch.setattr(bot, "answer_button", fake.answer_button)

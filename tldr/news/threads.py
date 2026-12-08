@@ -17,7 +17,7 @@ at least two important words, and at least one of them must be a name
 import re
 from datetime import date
 
-from news import important_words
+from tldr.news.fetch import important_words
 
 # Names that appear in so many stories that sharing them means nothing.
 COMMON_NAMES = {

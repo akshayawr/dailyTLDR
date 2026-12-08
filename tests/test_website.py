@@ -1,10 +1,10 @@
-"""Tests for the website (website.py). Run them with:  pytest"""
+"""Tests for the website (tldr/website.py). Run them with:  pytest"""
 
 from datetime import date
 
-import storage
+from tldr.services import storage
 from tests.fakes import FakeRedis
-from website import build_page
+from tldr.website import build_page
 
 TODAY = date(2026, 12, 9)
 

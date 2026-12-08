@@ -14,16 +14,16 @@ The kinds of things that can happen:
 from datetime import datetime, timedelta, timezone
 from html import escape
 
-import reading_list
-import storage
-from article import fetch_paragraphs
-from brief import (ACTION_ROW, SECTIONS, fetch_brief_headlines, fetch_light_headlines,
+from tldr.bot import reading_list
+from tldr.services import storage
+from tldr.news.article import fetch_paragraphs
+from tldr.news.brief import (ACTION_ROW, SECTIONS, fetch_brief_headlines, fetch_light_headlines,
                    format_brief, format_section, link_buttons, tell_me_more_message)
-from feeds import SINGAPORE_FEEDS, WORLD_FEEDS
-from news import get_headlines
-from reflection import format_takeaway, reply_to_takeaway, streak
-from stats import stats_message
-from telegram_api import answer_button, send_message
+from tldr.news.feeds import SINGAPORE_FEEDS, WORLD_FEEDS
+from tldr.news.fetch import get_headlines
+from tldr.bot.reflection import format_takeaway, reply_to_takeaway, streak
+from tldr.bot.stats import stats_message
+from tldr.services.telegram_api import answer_button, send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 LATEST_HEADLINES = 5  # how many headlines /sg and /world show
@@ -38,7 +38,7 @@ MAX_SUBSCRIBERS = 200  # keeps the bot well inside the free plans it runs on
 BRIEF_TIME = "12 PM"
 CHECKIN_TIME = "9 PM"
 
-# The bot's commands. setup_webhook.py sends this list to Telegram, so it
+# The bot's commands. jobs/setup_webhook.py sends this list to Telegram, so it
 # appears in the chat's Menu button.
 COMMANDS = [
     ("today", "Get today's brief"),

@@ -2,9 +2,9 @@
 
 from datetime import date
 
-import brief
-from reading_list import MAX_SAVED, add_story, reading_list_message, reminder_section, remove_story
-from stats import longest_streak, stats_message, top_tags
+from tldr.news import brief
+from tldr.bot.reading_list import MAX_SAVED, add_story, reading_list_message, reminder_section, remove_story
+from tldr.bot.stats import longest_streak, stats_message, top_tags
 
 TODAY = date(2026, 12, 10)
 

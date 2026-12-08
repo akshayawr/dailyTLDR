@@ -8,7 +8,7 @@ these simple fakes that behave the same way but just keep things in memory.
 
 
 class FakeRedis:
-    """Behaves like the parts of Upstash Redis that storage.py uses."""
+    """Behaves like the parts of Upstash Redis that tldr/services/storage.py uses."""
 
     def __init__(self):
         self.data = {}

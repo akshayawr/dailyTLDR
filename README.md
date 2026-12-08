@@ -57,9 +57,9 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 ```
          GitHub Actions (scheduled)                          Vercel (serverless)
  ┌──────────────────────────────────────────┐     ┌──────────────────────────────────────┐
- │ 12:00 PM daily.py                        │     │ api/webhook.py ◄── Telegram calls    │
- │   RSS feeds → rank → brief + recall Q    │     │   verify secret → bot.py             │
- │ 9:00 PM  evening.py                      │     │   commands · takeaways · buttons     │
+ │ 12:00 PM jobs/daily.py                   │     │ api/webhook.py ◄── Telegram calls    │
+ │   RSS feeds → rank → brief + recall Q    │     │   verify secret → tldr/bot/          │
+ │ 9:00 PM  jobs/evening.py                 │     │   commands · takeaways · buttons     │
  │   deep-read check-in                     │     └──────────────────┬───────────────────┘
  └────────────┬──────────────────┬──────────┘                        │
               │                  │                                   │
@@ -78,37 +78,49 @@ Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Tele
 
 ## Project structure
 
-| File | What it does |
-|------|--------------|
-| `daily.py` | Daily job (12 PM): brief, pick button, recall question |
-| `evening.py` | Evening job: deep-read check-in |
-| `api/webhook.py` | The web address Telegram calls; checks the secret, then hands off to `bot.py` |
-| `bot.py` | Replies to commands, takeaways and button taps |
-| `brief.py` | Fetches and formats the brief |
-| `news.py` | Downloads feeds, cleans text, detects shared stories, ranks headlines |
-| `article.py` | Reads an article's opening paragraphs for "Tell me more" |
-| `reflection.py` | Recall, streak and journal logic (no internet or database, easy to test) |
-| `threads.py` | Spots developing stories across the past week |
-| `glossary.py` | The jargon buster's terms and meanings |
-| `tags.py` | Keyword rules for "why it matters" tags |
-| `reading_list.py` | Saving stories for later and ticking them off |
-| `stats.py` | The `/stats` summary |
-| `website.py` | The website: today's brief and the past week |
-| `recap.py` | The Sunday week in review |
-| `storage.py` | Reads and writes Upstash Redis |
-| `history.py` | Remembers recently sent headlines (JSON in the repo) |
-| `telegram_api.py` | Talks to the Telegram Bot API |
-| `feeds.py` | The list of RSS sources |
-| `setup_webhook.py` | One-time: registers the webhook and command menu with Telegram |
-| `tests/` | Automated tests, run on every push |
+```
+dailyTLDR/
+├── api/
+│   └── webhook.py            The web address Telegram calls, and the website (served by Vercel)
+├── jobs/                     Things that run on a schedule, or once (run by GitHub Actions)
+│   ├── daily.py              12 PM: fetch the news once, send every subscriber their brief
+│   ├── evening.py            9 PM: deep-read check-ins
+│   └── setup_webhook.py      One-time: register the webhook and command menu with Telegram
+├── tldr/                     The bot's code
+│   ├── news/                 Getting the news and turning it into a brief
+│   │   ├── feeds.py          ✏️ The news sources
+│   │   ├── tags.py           ✏️ Keyword rules for "why it matters" tags
+│   │   ├── glossary.py       ✏️ The jargon buster's terms and meanings
+│   │   ├── fetch.py          Downloads feeds, detects shared stories, ranks headlines
+│   │   ├── article.py        Reads an article's opening paragraphs for "Tell me more"
+│   │   ├── threads.py        Spots developing stories across the past week
+│   │   ├── brief.py          Builds and formats the brief
+│   │   └── recap.py          The Sunday week in review
+│   ├── bot/                  Talking to people
+│   │   ├── commands.py       Replies to commands, takeaways and button taps
+│   │   ├── reflection.py     Recall, streak and journal logic
+│   │   ├── reading_list.py   Saving stories for later
+│   │   └── stats.py          The /stats summary
+│   ├── services/             Connecting to other services
+│   │   ├── telegram_api.py   The Telegram Bot API
+│   │   ├── storage.py        The Upstash Redis database
+│   │   └── history.py        Recently sent headlines (JSON in the repo)
+│   └── website.py            The website: today's brief and the past week
+├── tests/                    128 automated tests, run on every push
+└── data/                     The sent-headline history, updated daily by the bot
+```
+
+✏️ = lists you can edit to change what the bot does, no other code needed.
 
 ## Run it locally
 
+From the project folder:
+
 ```bash
 pip install -r requirements-dev.txt
-DRY_RUN=1 python daily.py            # preview the brief without sending
-RECAP=1 DRY_RUN=1 python daily.py    # preview with the Sunday recap
-pytest                               # run the tests
+DRY_RUN=1 python -m jobs.daily           # preview the brief without sending
+RECAP=1 DRY_RUN=1 python -m jobs.daily   # preview with the Sunday recap
+pytest                                   # run the tests
 ```
 
 ## Roadmap

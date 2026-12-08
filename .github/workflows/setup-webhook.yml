@@ -28,7 +28,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Register the webhook with Telegram
-        run: python setup_webhook.py
+        run: python -m jobs.setup_webhook
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}

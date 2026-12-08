@@ -1,8 +1,8 @@
-"""Tests for the Sunday recap in recap.py. Run them with:  pytest"""
+"""Tests for the Sunday recap in tldr/news/recap.py. Run them with:  pytest"""
 
 from datetime import date
 
-from recap import week_in_review_section
+from tldr.news.recap import week_in_review_section
 
 SUNDAY = date(2026, 12, 13)
 

@@ -1,18 +1,18 @@
 """
 Builds the brief: fetching the headlines and turning them into a Telegram message.
 
-Both the daily job (daily.py) and the bot's /today command (bot.py) use this,
+Both the daily job (jobs/daily.py) and the bot's /today command (tldr/bot/commands.py) use this,
 so the brief looks the same wherever it comes from.
 """
 
 from datetime import date
 from html import escape
 
-from feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, LOW_PRIORITY_WORDS, SINGAPORE_FEEDS, WORLD_FEEDS
-from glossary import jargon_section
-from news import CANDIDATES_PER_FEED, fetch_all, mentions, rank_headlines, same_story
-from tags import tags_for
-from threads import find_thread
+from tldr.news.feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, LOW_PRIORITY_WORDS, SINGAPORE_FEEDS, WORLD_FEEDS
+from tldr.news.glossary import jargon_section
+from tldr.news.fetch import CANDIDATES_PER_FEED, fetch_all, mentions, rank_headlines, same_story
+from tldr.news.tags import tags_for
+from tldr.news.threads import find_thread
 
 SECTIONS = {
     # key in the data: (heading, flag for the buttons)

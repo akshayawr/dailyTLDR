@@ -5,11 +5,11 @@ tags, developing stories and followed topics. Run them with:  pytest
 
 from datetime import date
 
-from brief import find_followed_extras, format_brief, format_headline, topics_mentioned
-from glossary import find_terms, jargon_section
-from news import mentions
-from tags import tags_for
-from threads import find_thread, related
+from tldr.news.brief import find_followed_extras, format_brief, format_headline, topics_mentioned
+from tldr.news.glossary import find_terms, jargon_section
+from tldr.news.fetch import mentions
+from tldr.news.tags import tags_for
+from tldr.news.threads import find_thread, related
 
 
 def headline(title, blurb="", source="CNA", **extra):

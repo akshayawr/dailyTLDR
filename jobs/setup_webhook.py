@@ -7,8 +7,8 @@ GitHub Actions ("Set up webhook" workflow) so your secrets never touch your lapt
 
 import os
 
-from bot import COMMANDS
-from telegram_api import call
+from tldr.bot.commands import COMMANDS
+from tldr.services.telegram_api import call
 
 
 def main():

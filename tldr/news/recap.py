@@ -2,14 +2,14 @@
 The Sunday "week in review": the biggest stories of the past week.
 
 It doesn't fetch anything new. It looks back through the history of headlines
-the bot already sent (see history.py) and picks the ones that the most
+the bot already sent (see tldr/services/history.py) and picks the ones that the most
 outlets covered, since those were probably the week's biggest stories.
 """
 
 from datetime import date, timedelta
 from html import escape
 
-from news import same_story
+from tldr.news.fetch import same_story
 
 STORIES_IN_RECAP = 5
 
