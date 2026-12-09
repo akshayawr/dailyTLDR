@@ -36,6 +36,12 @@ create index if not exists articles_added_on_idx on public.articles (added_on);
 -- lives in GitHub Secrets and Vercel and never in the code, can read or write.
 alter table public.articles enable row level security;
 
+-- Let ONLY the secret key's role (service_role) use the table through the
+-- Data API. Needed when "Grant API access to new tables automatically" is
+-- switched off (recommended); the public anon/authenticated roles get nothing.
+revoke all on table public.articles from anon, authenticated;
+grant select, insert, delete on table public.articles to service_role;
+
 -- 4. The search function: the `match_count` articles closest to the question.
 -- "<=>" is pgvector's cosine distance (0 = same meaning), so 1 - distance is
 -- the similarity (1 = same meaning).
