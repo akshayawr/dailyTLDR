@@ -54,5 +54,67 @@
       "link": "https://www.bbc.co.uk/news/articles/cmn503dlkgezo?at_medium=RSS&at_campaign=rss",
       "title": "Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down"
     }
+  ],
+  "2026-12-10": [
+    {
+      "blurb": "Free shuttle buses will run from the National Stadium to Redhill, Jurong East, Boon Keng and Toa Payoh MRT stations after all four BTS concerts on Dec 17, 19,...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/lifestyle/entertainment/bts-singapore-concerts-2026-grab-free-shuttle-bus-routes-6648181",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "BTS concerts in Singapore: Grab to offer free shuttle buses and ride discounts on all four nights"
+    },
+    {
+      "blurb": "Live cockroaches were detected during the Singapore Food Agency’s routine inspection of the premises on Monday and Tuesday.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/komalas-central-kitchen-suspended-cockroach-singapore-food-agency-6652866",
+      "tags": [],
+      "title": "Komala’s Foods & Services central kitchen suspended over severe pest infestation"
+    },
+    {
+      "blurb": "Checks by CNA found that electrical components wholesaler Lettall Holding (Singapore) is owned by Chinese firm Jiangsu Lettall Electronic, which has ties to...",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/china-us-nvidia-chip-export-singapore-6658901",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Chinese national in US chip case once led Singapore firm that helped businesses ease chip bottlenecks"
+    },
+    {
+      "blurb": "The opposition leader needs a simple majority in a confidence vote currently scheduled for Thursday to succeed Prime Minister Benjamin Netanyahu.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c54gn4yvp32jo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party"
+    },
+    {
+      "blurb": "Carved-up remains found with tooth marks from wild carnivores, suggesting humans competed for the carcass",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/science/2026/dec/09/oldest-known-case-elephant-butchery-26m-years-ago-ethiopia-afar",
+      "tags": [],
+      "title": "Oldest known case of elephant butchery 2.6m years ago discovered in Ethiopia"
+    },
+    {
+      "blurb": "Iranian leaders have warned people that this winter will be worse because of US attacks on its gas infrastructure.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cm04w2vdw7d0o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Iran in public shutdown over flu outbreak and gas shortages"
+    }
   ]
 }
