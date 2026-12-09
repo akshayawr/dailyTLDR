@@ -5,14 +5,13 @@ Both the daily job (jobs/daily.py) and the bot's /today command (tldr/bot/comman
 so the brief looks the same wherever it comes from.
 """
 
-from datetime import date
 from html import escape
 
 from tldr.news.feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, LOW_PRIORITY_WORDS, SINGAPORE_FEEDS, WORLD_FEEDS
 from tldr.news.glossary import jargon_section
 from tldr.news.fetch import CANDIDATES_PER_FEED, fetch_all, mentions, rank_headlines, same_story
 from tldr.news.tags import tags_for
-from tldr.news.threads import find_thread
+from tldr.news.threads import find_thread, thread_intro
 
 SECTIONS = {
     # key in the data: (heading, flag for the buttons)
@@ -79,8 +78,7 @@ def format_headline(number, headline):
     # 🧵 If this continues a story from earlier in the week, show the earlier headline.
     thread = headline.get("thread")
     if thread:
-        day = date.fromisoformat(thread["date"])
-        lines.append(f"🧵 Follow-up to {day:%a}'s: <i>{escape(thread['title'], quote=False)}</i>")
+        lines.append(f"🧵 {thread_intro(thread)}: <i>{escape(thread['title'], quote=False)}</i>")
     return "\n".join(lines)
 
 
@@ -140,8 +138,7 @@ def tell_me_more_message(headline, paragraphs, save_callback):
 
     thread = headline.get("thread")
     if thread:
-        day = date.fromisoformat(thread["date"])
-        lines.append(f"🧵 Follow-up to {day:%a}'s: <i>{escape(thread['title'], quote=False)}</i>\n")
+        lines.append(f"🧵 {thread_intro(thread)}: <i>{escape(thread['title'], quote=False)}</i>\n")
 
     # Explain jargon from the full paragraphs, not just the headline.
     jargon = jargon_section([{"title": headline["title"], "blurb": " ".join(paragraphs + [headline["blurb"]])}])

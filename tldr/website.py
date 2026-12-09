@@ -17,6 +17,7 @@ from html import escape
 from string import Template
 
 from tldr.news.brief import PAYWALLED, SECTIONS
+from tldr.news.threads import thread_intro
 from tldr.services import storage
 
 DAYS_SHOWN = 7
@@ -88,8 +89,7 @@ def story_card(headline):
 
     thread = headline.get("thread")
     if thread:
-        day = date.fromisoformat(thread["date"])
-        parts.append(f'<div class="thread">🧵 Follow-up to {day:%a}’s: {escape(thread["title"], quote=False)}</div>')
+        parts.append(f'<div class="thread">🧵 {thread_intro(thread, "’")}: {escape(thread["title"], quote=False)}</div>')
 
     parts.append("</article>")
     return "\n".join(parts)

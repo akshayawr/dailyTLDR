@@ -122,6 +122,19 @@ def test_headline_shows_tags_topics_and_thread():
     assert "🧵 Follow-up to Tue's: <i>Fare review panel meets</i>" in text
 
 
+def test_long_running_story_shows_which_day_it_is():
+    story = headline("MRT fares to rise next year",
+                     thread={"title": "Fare review panel meets", "date": "2026-12-08", "days": 2})
+
+    assert "🧵 Day 3 of this story · follow-up to Tue's: <i>Fare review panel meets</i>" in format_headline(1, story)
+
+
+def test_thread_saved_before_the_day_count_still_shows():
+    story = headline("MRT fares to rise next year", thread={"title": "Fare review panel meets", "date": "2026-12-08"})
+
+    assert "🧵 Follow-up to Tue's: <i>Fare review panel meets</i>" in format_headline(1, story)
+
+
 def test_brief_includes_followed_and_jargon_sections():
     brief_headlines = {
         "singapore": [headline("MAS keeps monetary policy unchanged")],

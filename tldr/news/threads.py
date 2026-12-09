@@ -65,3 +65,20 @@ def find_thread(headline, history, today):
         return None
     latest_day, latest_title = max(earlier)
     return {"title": latest_title, "date": latest_day, "days": len({day for day, _ in earlier})}
+
+
+def thread_intro(thread, apostrophe="'"):
+    """
+    How a developing story is introduced, before the earlier headline:
+
+        Follow-up to Tue's                            (seen on one earlier day)
+        Day 3 of this story · follow-up to Tue's      (seen on two or more)
+
+    "days" counts the earlier days the story was in the brief, so today is
+    day days + 1. Briefs saved before the count existed have no "days".
+    """
+    day = date.fromisoformat(thread["date"])
+    earlier_days = thread.get("days", 1)
+    if earlier_days < 2:
+        return f"Follow-up to {day:%a}{apostrophe}s"
+    return f"Day {earlier_days + 1} of this story · follow-up to {day:%a}{apostrophe}s"
