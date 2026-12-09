@@ -9,6 +9,7 @@ What it does:
      story to read properly, and saving for later.
   3. Asks each subscriber what they remember about yesterday's biggest story.
   On Sundays, it also adds a recap of the week, their takeaways and reading list.
+  4. Saves the day's articles to Supabase with their embeddings, for /ask.
   If anything goes wrong, it sends the owner (you) an alert.
 
 Run it yourself, from the project folder (the one with README.md):
@@ -22,7 +23,9 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 
-from tldr.services import storage
+from tldr.news.article import fetch_paragraphs
+from tldr.news.ask import save_new_articles
+from tldr.services import articles_db, storage
 from tldr.news.brief import ACTION_ROW, all_headlines, fetch_shared_brief, format_brief, personalise
 from tldr.services.history import add_today, load_history, recently_sent_titles, save_history
 from tldr.bot.reading_list import reminder_section
@@ -201,6 +204,25 @@ def main():
 
     sent = send_to_everyone(db, bot_token, owner, subscribers, send_one)
     print(f"Brief sent to {sent} of {len(subscribers)} subscribers!")
+
+    # Step 3: save today's articles for /ask. This comes after the brief, so
+    # if Supabase or Gemini is down, everyone still got their brief.
+    save_articles_for_ask(bot_token, owner, shared, candidates, today)
+
+
+def save_articles_for_ask(bot_token, owner, shared, candidates, today):
+    """Embed and save today's articles. A failure only sends you an alert."""
+    articles = articles_db.connect()
+    if not articles:
+        print("SUPABASE_URL / SUPABASE_SECRET_KEY not set - skipping saving articles for /ask.")
+        return
+    try:
+        saved = save_new_articles(articles, all_headlines(shared), candidates, today, fetch_paragraphs)
+        print(f"Saved {saved} new articles for /ask.")
+    except Exception as error:
+        print(f"Couldn't save articles for /ask: {error}")
+        send_message(bot_token, owner, f"⚠️ <b>Couldn't save today's articles for /ask</b> "
+                                       f"({type(error).__name__}). The brief went out as normal.{run_link()}")
 
 
 if __name__ == "__main__":

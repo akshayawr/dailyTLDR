@@ -54,6 +54,10 @@ jobs:
           # The database (for the recall question, streak and journal).
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # For /ask: where articles are saved (Supabase), and the AI that embeds them (Gemini).
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # "1" if the recap checkbox was ticked, otherwise empty.
           RECAP: ${{ inputs.recap && '1' || '' }}
           # "1" if the force checkbox was ticked. Empty for scheduled runs.

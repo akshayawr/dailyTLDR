@@ -48,6 +48,10 @@ class FakeRedis:
     def scard(self, key):
         return len(self.data.get(key, set()))
 
+    def incr(self, key):
+        self.data[key] = int(self.data.get(key, 0)) + 1
+        return self.data[key]
+
     def expire(self, key, seconds):
         pass  # the fake database never deletes anything on its own
 

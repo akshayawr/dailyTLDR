@@ -24,7 +24,9 @@ from tldr.news.feeds import SINGAPORE_FEEDS, WORLD_FEEDS
 from tldr.news.fetch import get_headlines
 from tldr.bot.reflection import format_takeaway, reply_to_takeaway, streak
 from tldr.bot.stats import stats_message
-from tldr.news import threads
+from tldr.news import ask, threads
+from tldr.services import articles_db
+from tldr.services.gemini import GeminiError
 from tldr.services.telegram_api import answer_button, send_message, send_typing
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
@@ -35,7 +37,8 @@ MAX_NAME_LENGTH = 30
 MAX_SUBSCRIBERS = 200  # keeps the bot well inside the free plans it runs on
 
 # Commands that fetch news live and take a few seconds, so we show "typing..." first.
-SLOW_COMMANDS = {"today", "sg", "world", "light"}
+SLOW_COMMANDS = {"today", "sg", "world", "light", "ask"}
+ASKS_PER_DAY = 5  # per person, so a few people can't use up the free Gemini quota for everyone
 
 # When the messages arrive, for the bot's replies. The actual times are set in
 # cron-job.org (and the backup schedules in .github/workflows) - if you change
@@ -47,6 +50,7 @@ CHECKIN_TIME = "9 PM"
 # appears in the chat's Menu button.
 COMMANDS = [
     ("today", "Get today's brief"),
+    ("ask", "Ask about the news, e.g. /ask why are fares rising?"),
     ("sg", "Latest Singapore headlines"),
     ("world", "Latest world headlines"),
     ("streak", "See your streak"),
@@ -80,6 +84,7 @@ HELP_TEXT = (
     "📘 I'll explain jargon like GDP or CPF when it comes up.\n"
     "🏷️ Tags show why a story matters to you, like 💰 Your wallet.\n"
     "📌 Follow topics with /follow, and I'll flag every story about them.\n"
+    "❓ /ask a question about the news, and I'll answer from articles I've saved, with sources.\n"
     "🧵 Tap <b>Follow this story</b> under Tell me more, and I'll flag new developments on it.\n\n"
     + "\n".join(f"/{name} - {description}" for name, description in COMMANDS)
 )
@@ -139,6 +144,8 @@ def handle_command(text, chat_id, db, bot_token, owner_chat_id=None):
         stop(chat_id, db, bot_token, owner_chat_id)
     elif command == "today":
         send_today(chat_id, db, bot_token)
+    elif command == "ask":
+        ask_question(command_argument(text), chat_id, db, bot_token, is_owner=str(chat_id) == str(owner_chat_id))
     elif command == "sg":
         send_latest(chat_id, bot_token, "singapore", SINGAPORE_FEEDS)
     elif command == "world":
@@ -164,6 +171,38 @@ def handle_command(text, chat_id, db, bot_token, owner_chat_id=None):
         unfollow_topic(command_argument(text), chat_id, db, bot_token)
     else:  # /help, or anything we don't recognise
         send_message(bot_token, chat_id, HELP_TEXT)
+
+
+def ask_question(question, chat_id, db, bot_token, is_owner=False):
+    """/ask: answer a question from saved articles (see tldr/news/ask.py)."""
+    articles = articles_db.connect()
+    if not articles:
+        send_message(bot_token, chat_id, "Sorry, /ask isn't switched on yet.")
+        return
+    if not question:
+        send_message(bot_token, chat_id,
+                     "❓ Ask me anything about recent news, and I'll answer from the articles I've saved, "
+                     "with sources. For example:\n\n<code>/ask why are MRT fares going up?</code>\n"
+                     "<code>/ask what happened with the UN vote?</code>")
+        return
+    if len(question) > ask.MAX_QUESTION_LENGTH:
+        send_message(bot_token, chat_id, f"That's a long one! Keep questions under {ask.MAX_QUESTION_LENGTH} characters.")
+        return
+    if db and not is_owner and storage.count_ask(db, chat_id, today_in_singapore().isoformat()) > ASKS_PER_DAY:
+        send_message(bot_token, chat_id, f"You've asked {ASKS_PER_DAY} questions today, which is the daily limit. "
+                                         "Ask again tomorrow!")
+        return
+
+    try:
+        text = ask.answer_question(articles, question)
+    except GeminiError as error:
+        print(f"/ask failed: {error}")  # shows up in Vercel's logs
+        text = ("I'm getting too many questions right now. Try again in a minute."
+                if error.status == 429 else "Sorry, something went wrong answering that. Try again later.")
+    except Exception as error:
+        print(f"/ask failed: {type(error).__name__}: {error}")
+        text = "Sorry, something went wrong answering that. Try again later."
+    send_message(bot_token, chat_id, text)
 
 
 def start(chat_id, db, bot_token):

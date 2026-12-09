@@ -18,6 +18,7 @@ The keys we use:
     saved:<chat>            your reading list (stories saved for later)
     light:<chat>            the last /light stories shown (kept for 1 day)
     name:<chat>             what the bot calls you, e.g. "Akshaya"
+    asks:<chat>:2026-12-08  how many /ask questions you asked that day (kept for 1 day)
     active:2026-12-08       everyone who used the bot that day (kept for 8 days, for /admin)
     events                  a log of joins and leaves, newest first (for /admin)
 
@@ -205,6 +206,16 @@ def save_light(db, chat_id, headlines):
 
 def load_light(db, chat_id):
     return _load(db, f"light:{chat_id}")
+
+
+# --- How many /ask questions you've asked today ------------------------------------
+
+def count_ask(db, chat_id, day):
+    """Add one to today's /ask count and return the new count."""
+    key = f"asks:{chat_id}:{day}"
+    count = db.incr(key)
+    db.expire(key, ONE_DAY)
+    return count
 
 
 # --- Your name -------------------------------------------------------------------

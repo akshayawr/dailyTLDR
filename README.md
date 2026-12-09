@@ -40,19 +40,24 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **📊 `/stats`:** current and best streak, takeaways written, reading list size, and the topics I read about most.
 - **✍️ Streak:** a day counts when I write a takeaway, not when I tap a button, so the streak measures understanding rather than opening the app.
 
+**❓ Ask about the news (`/ask`)**
+- `/ask why are MRT fares going up?` answers from articles the bot has saved, citing each claim like [1] and linking the sources, so you can check them.
+- It uses **RAG** (retrieval-augmented generation): each day's articles are saved to Supabase with **embeddings** (lists of numbers describing what each text is about, made by Gemini). A question is embedded the same way, **pgvector** finds the 5 closest articles, and Gemini answers using only those.
+- Up to 5 questions a day per person, so the free Gemini quota lasts for everyone. Questions aren't stored.
+
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
 - The news is fetched and ranked **once** a day, then personalised for each subscriber. If one person has blocked the bot, they're unsubscribed and everyone else still gets their brief.
 - `/stop` unsubscribes and **deletes** everything stored about that person.
 - An owner-only `/admin` command shows subscribers, joins and leaves, and how many people actually used the bot in the past week.
 
-**Commands:** `/today` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/name` · `/stop` · `/help`
+**Commands:** `/today` · `/ask` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/name` · `/stop` · `/help`
 
 **Engineering**
-- **$0 to run:** free RSS feeds, GitHub Actions, Vercel's free tier and Upstash's free tier. No paid APIs.
+- **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 135 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 165 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -73,10 +78,11 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **GitHub Actions** runs the jobs: no server, nothing to keep on. GitHub's own scheduler can run hours late, so **cron-job.org** triggers them on time, with GitHub's schedule kept as a backup. The jobs skip themselves if they've already run that day, so a late backup never sends a duplicate.
 - **Vercel** hosts the webhook, which only runs when a message arrives.
 - **Upstash Redis** is the shared memory between the two.
+- **Supabase** (Postgres + pgvector) stores articles and their embeddings for `/ask`: the daily job writes them, the webhook searches them.
 
 ## Tech
 
-Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Telegram Bot API · GitHub Actions (cron and CI) · Vercel serverless functions · Upstash Redis
+Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Telegram Bot API · GitHub Actions (cron and CI) · Vercel serverless functions · Upstash Redis · Supabase (Postgres + pgvector) · Gemini API (embeddings + answers)
 
 ## Project structure
 
@@ -97,6 +103,7 @@ dailyTLDR/
 │   │   ├── article.py        Reads an article's opening paragraphs for "Tell me more"
 │   │   ├── threads.py        Spots developing stories across the past week
 │   │   ├── brief.py          Builds and formats the brief
+│   │   ├── ask.py            /ask: saves articles, finds related ones, answers with sources
 │   │   └── recap.py          The Sunday week in review
 │   ├── bot/                  Talking to people
 │   │   ├── commands.py       Replies to commands, takeaways and button taps
@@ -107,9 +114,13 @@ dailyTLDR/
 │   ├── services/             Connecting to other services
 │   │   ├── telegram_api.py   The Telegram Bot API
 │   │   ├── storage.py        The Upstash Redis database
+│   │   ├── articles_db.py    Supabase + pgvector: saved articles and their embeddings
+│   │   ├── gemini.py         The Gemini API: embeddings and answers
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
 │   └── website.py            The website: today's brief and the past week
-├── tests/                    135 automated tests, run on every push
+├── supabase/
+│   └── schema.sql            One-time: the articles table and search function for /ask
+├── tests/                    165 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -125,6 +136,18 @@ DRY_RUN=1 python -m jobs.daily           # preview the brief without sending
 RECAP=1 DRY_RUN=1 python -m jobs.daily   # preview with the Sunday recap
 pytest                                   # run the tests
 ```
+
+### Setting up /ask
+
+1. **Supabase:** create a free project at [supabase.com](https://supabase.com). Open **SQL Editor**, paste in all of `supabase/schema.sql`, and press **Run**.
+2. **Gemini:** get a free API key at [aistudio.google.com](https://aistudio.google.com) (**Get API key**).
+3. **Keys:** add `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `GEMINI_API_KEY` in three places:
+   - GitHub: **Settings > Secrets and variables > Actions** (the daily job saves articles)
+   - Vercel: **Project > Settings > Environment Variables**, then redeploy (the webhook answers questions)
+   - Your own computer: copy `.env.example` to `.env` and fill it in. `.env` is never committed.
+4. Run the **Set up webhook** workflow again, so `/ask` appears in the bot's menu.
+
+Articles are saved after each daily brief, so `/ask` has something to answer from after the next one.
 
 ## Roadmap
 
