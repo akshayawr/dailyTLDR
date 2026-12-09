@@ -5,11 +5,12 @@ tags, developing stories and followed topics. Run them with:  pytest
 
 from datetime import date
 
-from tldr.news.brief import find_followed_extras, format_brief, format_headline, topics_mentioned
+from tldr.news.brief import find_followed_extras, format_brief, format_headline, personalise, topics_mentioned
 from tldr.news.glossary import find_terms, jargon_section
 from tldr.news.fetch import mentions
 from tldr.news.tags import tags_for
-from tldr.news.threads import find_thread, related
+from tldr.news.threads import (MAX_STORIES, find_thread, follows_story, related, start_following,
+                               stop_following, update_stories)
 
 
 def headline(title, blurb="", source="CNA", **extra):
@@ -153,3 +154,65 @@ def test_briefs_saved_before_these_features_still_format():
     old_story = {"title": "Old story", "blurb": "", "link": "https://example.com", "covered_by": ["CNA"]}
     text, _ = format_brief(date(2026, 12, 10), {"singapore": [old_story], "world": [], "failed": []})
     assert "Old story" in text
+
+
+# --- 🧵 Stories you follow -------------------------------------------------------------
+
+FIRST = "Eisenkot in talks to broaden coalition"
+SECOND = "Eisenkot coalition deal with Lapid collapses"
+THIRD = "Lapid deal collapse sparks snap election in Israel"
+
+
+def followed(title=FIRST, latest=None, last_seen="2026-12-08"):
+    return {"title": title, "latest": latest or title, "since": "2026-12-08", "last_seen": last_seen}
+
+
+def test_following_a_story_and_stopping():
+    stories = start_following([], headline(FIRST), date(2026, 12, 8))
+    assert stories == [followed()]
+    assert start_following(stories, headline(FIRST), date(2026, 12, 8)) == stories  # no duplicates
+    assert stop_following(stories, FIRST) == []
+
+
+def test_you_can_follow_only_so_many_stories():
+    stories = [followed(f"Story {i}") for i in range(MAX_STORIES)]
+    assert start_following(stories, headline(FIRST), date(2026, 12, 8)) == stories
+
+
+def test_a_followed_story_can_drift_from_its_first_headline():
+    story = followed()
+    assert follows_story(SECOND, story)
+    assert not follows_story(THIRD, story)  # shares nothing with day 1's headline...
+
+    story = update_stories([story], [SECOND, "Hawker centre opens in Punggol"], date(2026, 12, 9))[0]
+    assert story["latest"] == SECOND and story["last_seen"] == "2026-12-09"
+    assert follows_story(THIRD, story)  # ...but it does with day 2's
+
+
+def test_quiet_stories_drop_off_after_two_weeks():
+    assert update_stories([followed(last_seen="2026-12-01")], [], date(2026, 12, 14)) != []
+    assert update_stories([followed(last_seen="2026-12-01")], [], date(2026, 12, 15)) == []
+
+
+def test_brief_marks_and_adds_news_on_followed_stories():
+    shared = {"singapore": [headline("Hawker centre opens in Punggol")], "world": [headline(SECOND)], "failed": []}
+    candidates = [headline(SECOND, source="BBC")]
+
+    mine = personalise(shared, candidates, [], stories=[followed()])
+    text, _ = format_brief(date(2026, 12, 9), mine)
+
+    assert mine["world"][0]["following_story"] and not mine["singapore"][0]["following_story"]
+    assert "🧵 Story you follow" in text
+    assert mine["stories"] == []  # it's already in the brief, so no extra section
+    assert "following_story" not in shared["world"][0]
+
+
+def test_news_outside_the_top_3s_gets_its_own_section():
+    shared = {"singapore": [headline("Hawker centre opens in Punggol")], "world": [], "failed": []}
+    candidates = [headline(SECOND, source="BBC")]
+
+    mine = personalise(shared, candidates, [], stories=[followed()])
+    text, _ = format_brief(date(2026, 12, 9), mine)
+
+    assert [h["title"] for h in mine["stories"]] == [SECOND]
+    assert "<b>🧵 Stories you follow</b>" in text and SECOND in text

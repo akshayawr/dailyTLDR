@@ -24,6 +24,7 @@ from tldr.news.feeds import SINGAPORE_FEEDS, WORLD_FEEDS
 from tldr.news.fetch import get_headlines
 from tldr.bot.reflection import format_takeaway, reply_to_takeaway, streak
 from tldr.bot.stats import stats_message
+from tldr.news import threads
 from tldr.services.telegram_api import answer_button, send_message, send_typing
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
@@ -78,7 +79,8 @@ HELP_TEXT = (
     "🧵 If a story continues one from earlier in the week, I'll show you the earlier headline.\n"
     "📘 I'll explain jargon like GDP or CPF when it comes up.\n"
     "🏷️ Tags show why a story matters to you, like 💰 Your wallet.\n"
-    "📌 Follow topics with /follow, and I'll flag every story about them.\n\n"
+    "📌 Follow topics with /follow, and I'll flag every story about them.\n"
+    "🧵 Tap <b>Follow this story</b> under Tell me more, and I'll flag new developments on it.\n\n"
     + "\n".join(f"/{name} - {description}" for name, description in COMMANDS)
 )
 
@@ -238,12 +240,28 @@ def follow_list_text(topics):
     return "📌 You're following: " + ", ".join(f"<b>{escape(t, quote=False)}</b>" for t in topics)
 
 
+def stories_list(stories):
+    """Your followed stories, with a button to stop following each one."""
+    if not stories:
+        return "", None
+    lines = ["🧵 <b>Stories you follow</b>"]
+    lines += [f"{i}. {escape(story['latest'], quote=False)}" for i, story in enumerate(stories, start=1)]
+    buttons = [[{"text": f"Stop following {i}", "callback_data": f"unstory:{i - 1}"}
+                for i in range(1, len(stories) + 1)]]
+    return "\n".join(lines), buttons
+
+
 def follow_topic(topic, chat_id, db, bot_token):
     topics = storage.load_follows(db, chat_id)
     if not topic:
+        stories_text, buttons = stories_list(storage.load_stories(db, chat_id))
         text = (f"{follow_list_text(topics)}\n\n"
                 "To follow a topic, send it after the command, like <code>/follow Fed</code> "
                 "or <code>/follow Nvidia</code>. I'll flag stories about it in your daily brief.")
+        if stories_text:
+            text += "\n\n" + stories_text
+        send_message(bot_token, chat_id, text, buttons)
+        return
     elif len(topic) > MAX_TOPIC_LENGTH:
         text = f"That's a bit long. Keep topics under {MAX_TOPIC_LENGTH} characters, like a name or a short phrase."
     elif topic.lower() in (t.lower() for t in topics):
@@ -377,6 +395,8 @@ def handle_button(callback, db, bot_token):
         "save:light:0"    - save the 1st /light story to your reading list
         "more:2026-12-08:world:1" - "Tell me more" about the 2nd world story that day
         "done:7"          - tick story number 7 off your reading list
+        "story:2026-12-08:world:1" - follow (or stop following) that story
+        "unstory:0"       - stop following the 1st story in your /follow list
     """
     chat_id = callback["message"]["chat"]["id"]
     data = callback.get("data", "")
@@ -402,6 +422,17 @@ def handle_button(callback, db, bot_token):
         answer_button(bot_token, callback["id"])
         send_typing(bot_token, chat_id)  # reading the article takes a second or two
         send_more(chat_id, db, bot_token, day, section, int(index))
+    elif data.startswith("story:"):
+        _, day, section, index = data.split(":")
+        answer_button(bot_token, callback["id"], toggle_story(chat_id, db, day, section, int(index)))
+    elif data.startswith("unstory:"):
+        stories = storage.load_stories(db, chat_id)
+        index = int(data.split(":")[1])
+        if index < len(stories):
+            storage.save_stories(db, chat_id, stories[:index] + stories[index + 1:])
+            answer_button(bot_token, callback["id"], "Stopped following that story")
+        else:
+            answer_button(bot_token, callback["id"], "That list is out of date. Send /follow to see it again.")
     elif data.startswith("done:"):
         saved = storage.load_saved(db, chat_id)
         storage.save_saved(db, chat_id, reading_list.remove_story(saved, int(data.split(":")[1])))
@@ -436,11 +467,33 @@ def send_more(chat_id, db, bot_token, day, section, index):
 
     headline = headlines[index]
     paragraphs = fetch_paragraphs(headline["link"], skip_text=headline["blurb"])
+    following = threads.is_following(storage.load_stories(db, chat_id), headline["title"])
+    follow_button = {"text": "🧵 Stop following this story" if following else "🧵 Follow this story",
+                     "callback_data": f"story:{day}:{section}:{index}"}
     # The save button only works for today's brief, since saving looks it up by today's date.
-    text, buttons = tell_me_more_message(headline, paragraphs, f"save:{section}:{index}")
+    text, buttons = tell_me_more_message(headline, paragraphs, f"save:{section}:{index}", follow_button)
     if day != today_in_singapore().isoformat():
         buttons[0] = buttons[0][:1]  # drop the save button for older briefs
     send_message(bot_token, chat_id, text, buttons)
+
+
+def toggle_story(chat_id, db, day, section, index):
+    """Follow a story from a brief, or stop following it. Returns the message to pop up."""
+    headlines = (storage.load_brief(db, day) or {}).get(section, [])
+    if index >= len(headlines):
+        return "That brief is too old now. Try from today's brief."
+
+    headline = headlines[index]
+    stories = storage.load_stories(db, chat_id)
+    if threads.is_following(stories, headline["title"]):
+        storage.save_stories(db, chat_id, threads.stop_following(stories, headline["title"]))
+        return "Stopped following this story"
+    if len(stories) >= threads.MAX_STORIES:
+        return (f"You already follow {threads.MAX_STORIES} stories. "
+                "Send /follow to see them and stop following one.")
+    storage.save_stories(db, chat_id, threads.start_following(stories, headline, today_in_singapore()))
+    return (f"🧵 Following. I'll flag new developments in your brief. Stories that go quiet for "
+            f"{threads.QUIET_DAYS_BEFORE_DROPPING} days drop off on their own.")
 
 
 def save_for_later(chat_id, db, section, index):

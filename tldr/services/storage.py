@@ -14,6 +14,7 @@ The keys we use:
     checkin:<chat>:2026-12-08  set once the evening check-in was sent that day
     takeaways:<chat>        everything you've written, newest first
     follows:<chat>          the topics you follow, e.g. ["Fed", "Nvidia"]
+    stories:<chat>          the developing stories you follow (🧵 Follow this story)
     saved:<chat>            your reading list (stories saved for later)
     light:<chat>            the last /light stories shown (kept for 1 day)
     name:<chat>             what the bot calls you, e.g. "Akshaya"
@@ -126,7 +127,7 @@ def load_events(db):
 def delete_user_data(db, chat_id):
     """Erase everything stored about one person (for /stop)."""
     db.delete(*(f"{kind}:{chat_id}" for kind in
-                ("name", "follows", "saved", "takeaways", "waiting", "light")))
+                ("name", "follows", "stories", "saved", "takeaways", "waiting", "light")))
 
 
 # --- The story you picked to read properly -----------------------------------
@@ -172,6 +173,18 @@ def load_follows(db, chat_id):
 
 def save_follows(db, chat_id, topics):
     _save(db, f"follows:{chat_id}", topics)
+
+
+# --- Stories you follow ------------------------------------------------------
+# Each is a dict like {"title": "...", "latest": "...", "since": "2026-12-08",
+# "last_seen": "2026-12-09"}. See tldr/news/threads.py.
+
+def load_stories(db, chat_id):
+    return _load(db, f"stories:{chat_id}") or []
+
+
+def save_stories(db, chat_id, stories):
+    _save(db, f"stories:{chat_id}", stories)
 
 
 # --- Your reading list ----------------------------------------------------------

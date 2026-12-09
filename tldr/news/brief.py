@@ -11,7 +11,7 @@ from tldr.news.feeds import HEADLINES_PER_SECTION, LIGHT_FEEDS, LOW_PRIORITY_WOR
 from tldr.news.glossary import jargon_section
 from tldr.news.fetch import CANDIDATES_PER_FEED, fetch_all, mentions, rank_headlines, same_story
 from tldr.news.tags import tags_for
-from tldr.news.threads import find_thread, thread_intro
+from tldr.news.threads import find_thread, follows_story, thread_intro
 
 SECTIONS = {
     # key in the data: (heading, flag for the buttons)
@@ -73,6 +73,8 @@ def format_headline(number, headline):
     outlets = [f"{name} 🔒" if name in PAYWALLED else name for name in headline["covered_by"]]
     details = outlets + headline.get("tags", [])
     details += [f"📌 {escape(topic, quote=False)}" for topic in headline.get("followed", [])]
+    if headline.get("following_story"):
+        details.append("🧵 Story you follow")
     lines.append(f"— {' · '.join(details)}")
 
     # 🧵 If this continues a story from earlier in the week, show the earlier headline.
@@ -104,6 +106,18 @@ def format_followed_section(headlines):
     return "\n".join(lines)
 
 
+def format_stories_section(headlines):
+    """News on stories you follow (🧵) that didn't make the top 3s."""
+    if not headlines:
+        return ""
+    lines = ["<b>🧵 Stories you follow</b>"]
+    for h in headlines:
+        title = escape(h["title"], quote=False)
+        link = escape(h["link"], quote=True)
+        lines.append(f'• <a href="{link}">{title}</a> — {h["source"]}')
+    return "\n".join(lines)
+
+
 def link_buttons(flag, headlines):
     """One row of "read more" buttons for a section: [🇸🇬 1] [🇸🇬 2] [🇸🇬 3]"""
     return [{"text": f"{flag} {i}", "url": h["link"]} for i, h in enumerate(headlines, start=1)]
@@ -119,7 +133,7 @@ def more_buttons(day, key, flag, headlines):
             for i in range(1, len(headlines) + 1)]
 
 
-def tell_me_more_message(headline, paragraphs, save_callback):
+def tell_me_more_message(headline, paragraphs, save_callback, follow_button=None):
     """
     The "Tell me more" message: the article's opening paragraphs (or the feed
     summary if the site wouldn't let us read it), any jargon explained, and
@@ -148,6 +162,8 @@ def tell_me_more_message(headline, paragraphs, save_callback):
     open_label = "Open full article 🔒" if headline["source"] in PAYWALLED else "Open full article"
     buttons = [[{"text": open_label, "url": headline["link"]},
                 {"text": "🔖 Save for later", "callback_data": save_callback}]]
+    if follow_button:
+        buttons.append([follow_button])
     return "\n".join(lines).strip(), buttons
 
 
@@ -171,6 +187,22 @@ def find_followed_extras(candidates, picked, follows, skip_titles):
                for other in picked + extras):
             continue
         extras.append({**headline, "followed": topics})
+    return extras
+
+
+def find_story_extras(candidates, picked, stories, skip_titles):
+    """News on stories you follow that wasn't picked for the top 3s."""
+    extras = []
+    for headline in candidates:
+        if len(extras) == MAX_FOLLOWED_EXTRAS:
+            break
+        if headline["title"] in skip_titles or not any(follows_story(headline["title"], s) for s in stories):
+            continue
+        # The same development reported by several outlets only needs showing once.
+        if any(same_story(headline["title"], other["title"]) or headline["title"] == other["title"]
+               for other in picked + extras):
+            continue
+        extras.append(headline)
     return extras
 
 
@@ -202,16 +234,21 @@ def fetch_shared_brief(skip_titles=(), history=None, today=None):
     return brief_headlines, candidates
 
 
-def personalise(brief_headlines, candidates, follows, skip_titles=()):
+def personalise(brief_headlines, candidates, follows, skip_titles=(), stories=()):
     """
-    One person's copy of the brief, with their followed topics marked (📌) and
-    any extra stories about them added under "following". The shared brief
-    isn't changed, so everyone's copy starts from the same stories.
+    One person's copy of the brief, with their followed topics (📌) and
+    stories (🧵) marked, and any extra news on them added under "following"
+    and "stories". The shared brief isn't changed, so everyone's copy starts
+    from the same stories.
     """
     personal = {**brief_headlines}
     for key in SECTIONS:
-        personal[key] = [{**h, "followed": topics_mentioned(h, follows)} for h in brief_headlines[key]]
+        personal[key] = [{**h, "followed": topics_mentioned(h, follows),
+                          "following_story": any(follows_story(h["title"], s) for s in stories)}
+                         for h in brief_headlines[key]]
     personal["following"] = find_followed_extras(candidates, all_headlines(personal), follows, skip_titles)
+    personal["stories"] = find_story_extras(
+        candidates, all_headlines(personal) + personal["following"], stories, skip_titles)
     return personal
 
 
@@ -262,6 +299,7 @@ def format_brief(today, brief_headlines, extra_sections=(), tell_me_more=False, 
     for key, (heading, _) in SECTIONS.items():
         sections.append(format_section(heading, brief_headlines[key]))
     sections.append(format_followed_section(following))
+    sections.append(format_stories_section(brief_headlines.get("stories", [])))
     sections.append(jargon_section(all_headlines(brief_headlines) + following))
     sections.extend(extra_sections)
     sections = [section for section in sections if section]  # drop empty ones

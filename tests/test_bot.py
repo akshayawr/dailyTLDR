@@ -362,3 +362,46 @@ def test_admin_is_owner_only(db, telegram):
 def test_admin_is_only_in_the_owners_menu():
     assert "admin" not in [name for name, _ in bot.COMMANDS]
     assert "admin" in [name for name, _ in bot.OWNER_COMMANDS]
+
+
+# --- 🧵 Follow this story ------------------------------------------------------------
+
+def test_tell_me_more_offers_to_follow_the_story(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [{**STORY, "source": "CNA"}], "world": [], "failed": []})
+
+    send(button_tap(f"more:{TODAY.isoformat()}:singapore:0"), db)
+
+    assert telegram.last_buttons[1] == [{"text": "🧵 Follow this story",
+                                         "callback_data": f"story:{TODAY.isoformat()}:singapore:0"}]
+
+
+def test_following_a_story_then_stopping(db, telegram):
+    storage.save_brief(db, TODAY.isoformat(), {"singapore": [{**STORY, "source": "CNA"}], "world": [], "failed": []})
+
+    send(button_tap(f"story:{TODAY.isoformat()}:singapore:0"), db)
+    assert storage.load_stories(db, OWNER)[0]["title"] == "Budget 2027 announced"
+    assert "Following" in telegram.button_answers[-1]
+
+    send(button_tap(f"more:{TODAY.isoformat()}:singapore:0"), db)
+    assert telegram.last_buttons[1][0]["text"] == "🧵 Stop following this story"
+
+    send(button_tap(f"story:{TODAY.isoformat()}:singapore:0"), db)
+    assert storage.load_stories(db, OWNER) == []
+
+
+def test_follow_lists_your_stories_with_stop_buttons(db, telegram):
+    storage.save_stories(db, OWNER, [{"title": "A", "latest": "Budget 2027 announced",
+                                      "since": "2026-12-09", "last_seen": "2026-12-10"}])
+
+    send(message("/follow"), db)
+    assert "Budget 2027 announced" in telegram.last_text
+    assert telegram.last_buttons == [[{"text": "Stop following 1", "callback_data": "unstory:0"}]]
+
+    send(button_tap("unstory:0"), db)
+    assert storage.load_stories(db, OWNER) == []
+
+
+def test_stop_deletes_followed_stories(db, telegram):
+    storage.save_stories(db, STRANGER, [{"title": "A", "latest": "A", "since": "x", "last_seen": "x"}])
+    send(message("/stop", chat_id=STRANGER), db)
+    assert storage.load_stories(db, STRANGER) == []

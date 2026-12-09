@@ -82,3 +82,57 @@ def thread_intro(thread, apostrophe="'"):
     if earlier_days < 2:
         return f"Follow-up to {day:%a}{apostrophe}s"
     return f"Day {earlier_days + 1} of this story · follow-up to {day:%a}{apostrophe}s"
+
+
+# --- Stories you follow (🧵 Follow this story) -----------------------------------
+#
+# Tapping "🧵 Follow this story" saves the story like this:
+#
+#     {"title": "Fare review panel meets",       the headline you followed
+#      "latest": "MRT fares to rise next year",  the newest headline about it
+#      "since": "2026-12-08", "last_seen": "2026-12-10"}
+#
+# Each day, headlines related() to either title count as news on the story,
+# even if they didn't make the top 3. Matching against the newest headline too
+# lets the story drift: day 5's headline may share nothing with day 1's.
+
+MAX_STORIES = 5
+QUIET_DAYS_BEFORE_DROPPING = 14
+
+
+def follows_story(title, story):
+    """Is this headline news on a story you follow?"""
+    return title in (story["title"], story["latest"]) or any(
+        related(title, earlier) for earlier in (story["title"], story["latest"]))
+
+
+def is_following(stories, title):
+    """Is this exact headline already one of your followed stories?"""
+    return any(title in (story["title"], story["latest"]) for story in stories)
+
+
+def start_following(stories, headline, today):
+    """Add a story. Returns the new list (unchanged if it's already followed or full)."""
+    if is_following(stories, headline["title"]) or len(stories) >= MAX_STORIES:
+        return stories
+    day = today.isoformat()
+    return stories + [{"title": headline["title"], "latest": headline["title"], "since": day, "last_seen": day}]
+
+
+def stop_following(stories, title):
+    return [story for story in stories if title not in (story["title"], story["latest"])]
+
+
+def update_stories(stories, todays_titles, today):
+    """
+    After today's brief: move each story's "latest" to today's headline about
+    it, and drop stories with no news for QUIET_DAYS_BEFORE_DROPPING days.
+    """
+    updated = []
+    for story in stories:
+        news = [title for title in todays_titles if follows_story(title, story)]
+        if news:
+            story = {**story, "latest": news[0], "last_seen": today.isoformat()}
+        if (today - date.fromisoformat(story["last_seen"])).days < QUIET_DAYS_BEFORE_DROPPING:
+            updated.append(story)
+    return updated

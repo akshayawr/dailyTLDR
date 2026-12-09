@@ -73,3 +73,19 @@ def test_personalising_does_not_change_the_shared_brief():
     assert mine["singapore"][0]["followed"] == ["Fed"]
     assert theirs["singapore"][0]["followed"] == []
     assert "followed" not in shared["singapore"][0]
+
+
+def test_story_news_is_remembered_after_the_brief(monkeypatch):
+    from datetime import date
+    db = FakeRedis()
+    storage.save_stories(db, OWNER, [{"title": "Eisenkot in talks to broaden coalition",
+                                      "latest": "Eisenkot in talks to broaden coalition",
+                                      "since": "2026-12-08", "last_seen": "2026-12-08"}])
+    news = {"title": "Eisenkot coalition deal with Lapid collapses", "blurb": "", "link": "x",
+            "source": "BBC", "covered_by": ["BBC"]}
+    headlines = {"singapore": [], "world": [], "stories": [news]}
+
+    daily.remember_story_news(db, OWNER, headlines, date(2026, 12, 9))
+
+    story = storage.load_stories(db, OWNER)[0]
+    assert story["latest"] == news["title"] and story["last_seen"] == "2026-12-09"

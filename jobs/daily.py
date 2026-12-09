@@ -27,6 +27,7 @@ from tldr.news.brief import ACTION_ROW, all_headlines, fetch_shared_brief, forma
 from tldr.services.history import add_today, load_history, recently_sent_titles, save_history
 from tldr.bot.reading_list import reminder_section
 from tldr.news.recap import week_in_review_section
+from tldr.news.threads import update_stories
 from tldr.bot.reflection import (choose_recall_story, journal_section, recall_question,
                         skip_button, streak_line)
 from tldr.services.telegram_api import TelegramError, send_message
@@ -57,13 +58,14 @@ def failure_alert(error):
 
 
 def personal_brief(db, chat_id, today, history, shared, candidates, skip_titles, include_recap):
-    """Build one subscriber's brief. Returns (text, buttons)."""
+    """Build one subscriber's brief. Returns (text, buttons, their personalised headlines)."""
     takeaways = storage.load_takeaways(db, chat_id) if db else []
     follows = storage.load_follows(db, chat_id) if db else []
     saved = storage.load_saved(db, chat_id) if db else []
     name = storage.load_name(db, chat_id) if db else None
+    stories = storage.load_stories(db, chat_id) if db else []
 
-    headlines = personalise(shared, candidates, follows, skip_titles)
+    headlines = personalise(shared, candidates, follows, skip_titles, stories)
 
     extra_sections = []
     if include_recap:
@@ -76,7 +78,15 @@ def personal_brief(db, chat_id, today, history, shared, candidates, skip_titles,
     text, buttons = format_brief(today, headlines, extra_sections, tell_me_more=bool(db), name=name)
     if db:
         buttons.append(ACTION_ROW)
-    return text, buttons
+    return text, buttons, headlines
+
+
+def remember_story_news(db, chat_id, headlines, today):
+    """Note today's news on the stories they follow, and drop ones gone quiet."""
+    stories = storage.load_stories(db, chat_id)
+    if stories:
+        titles = [h["title"] for h in all_headlines(headlines) + headlines.get("stories", [])]
+        storage.save_stories(db, chat_id, update_stories(stories, titles, today))
 
 
 def send_recall_question(db, bot_token, chat_id, history, today):
@@ -147,7 +157,7 @@ def main():
 
     if os.environ.get("DRY_RUN"):
         shared, candidates = fetch_shared_brief(skip_titles, history, today)
-        text, buttons = personal_brief(db, owner, today, history, shared, candidates, skip_titles, include_recap)
+        text, buttons, _ = personal_brief(db, owner, today, history, shared, candidates, skip_titles, include_recap)
         print(text)
         print("\nButtons:", [[button["text"] for button in row] for row in buttons])
         return
@@ -182,9 +192,11 @@ def main():
 
     # Step 2: send everyone their own copy.
     def send_one(chat_id):
-        text, buttons = personal_brief(db, chat_id, today, history, shared, candidates, skip_titles, include_recap)
+        text, buttons, headlines = personal_brief(db, chat_id, today, history, shared, candidates,
+                                                  skip_titles, include_recap)
         send_message(bot_token, chat_id, text, buttons)
         if db:
+            remember_story_news(db, chat_id, headlines, today)
             send_recall_question(db, bot_token, chat_id, history, today)
 
     sent = send_to_everyone(db, bot_token, owner, subscribers, send_one)
