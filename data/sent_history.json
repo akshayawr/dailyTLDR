@@ -116,5 +116,73 @@
       "tags": [],
       "title": "Iran in public shutdown over flu outbreak and gas shortages"
     }
+  ],
+  "2026-12-11": [
+    {
+      "blurb": "The Singapore-registered firms separately said this week that they had received further notice from the National Environment Agency about being investigated...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/nea-haze-offence-bumitama-agri-golden-agri-6706001",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "Palm oil producers Bumitama Agri, Golden Agri say NEA is probing them over possible haze-related offences"
+    },
+    {
+      "blurb": "Compromised information includes diner’s names, email addresses, mobile numbers and payment method labels such as card brand.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/atlas-kitchen-cybersecurity-breach-data-6694886",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Atlas Kitchen cyberattack: Personal data of about 340,000 diners accessed across 74 merchant accounts"
+    },
+    {
+      "blurb": "In an interview, Minister for National Development Chee Hong Tat also said the government was not ready to lower the singles BTO eligibility age.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/bto-singles-seniors-eligibility-resale-flats-chee-hong-tat-6646771",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "HDB to launch highest number of two-room flexi flats in 2027 to meet demand from singles, seniors"
+    },
+    {
+      "blurb": "Nine people were still missing following the attack on Wednesday, local authorities said.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cme87k3j64w9o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Ukrainian strike on Russian city of Taganrog kills 14, authorities say"
+    },
+    {
+      "blurb": "Decision comes after Eritrean government’s refusal to take back criminals and rejected asylum seekers",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/uk-news/2026/dec/10/home-office-bans-all-eritreans-uk-visits",
+      "tags": [],
+      "title": "Home Office bans all Eritreans from visiting UK in unprecedented move"
+    },
+    {
+      "blurb": "Artists fear the changes could weaken copyright laws , tunring the county into \"a kind of pariah\".",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cq9vwjr4mrgko?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "AI firms want Australia to change copyright laws - artists are crying foul"
+    }
   ]
 }
