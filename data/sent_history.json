@@ -184,5 +184,70 @@
       ],
       "title": "AI firms want Australia to change copyright laws - artists are crying foul"
     }
+  ],
+  "2026-12-12": [
+    {
+      "blurb": "The 63-year-old victim was found with lacerations across his abdomen and left forearm.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/man-charged-attacking-penknife-ang-mo-kio-6710951",
+      "tags": [],
+      "title": "52-year-old to be charged after allegedly attacking man with penknife in Ang Mo Kio"
+    },
+    {
+      "blurb": "Cheng Choong Hung caused the university and its associated entities to disburse money, including by concealing his interest in a company that was awarded...",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/ntu-executive-cheat-university-jailed-6710461",
+      "tags": [
+        "🎓 Students"
+      ],
+      "title": "Ex-NTU executive who cheated university, subsidiaries in case involving S$223,000 gets jail"
+    },
+    {
+      "blurb": "The incident adds to a string of cyberattacks in Singapore, with 1.7 million passengers affected.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/courts-crime/changi-airport-group-data-breach-how-do-i-check-if-my-passport-details-are-exposed",
+      "tags": [
+        "🌐 Big picture",
+        "🇸🇬 SG life"
+      ],
+      "title": "Changi Airport Group data breach: How do I check if my passport details are exposed?"
+    },
+    {
+      "blurb": "The buyer plans to display the iconic dress that Princess Diana wore in 1994 as part of an exhibit in Paris next summer.",
+      "covered_by": [
+        "BBC",
+        "Guardian"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c3x29kng1j7vo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Buyer of Princess Diana's $5.8m 'revenge dress' revealed"
+    },
+    {
+      "blurb": "At least 25 are killed in strikes on buses in one city, after three senior Ukrainian military figures die in a car explosion in Kyiv",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cm782y0v445do?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "Zelensky condemns 'insane' Russian strike on bus as attacks kill 29 in Ukraine"
+    },
+    {
+      "blurb": "Home Office has banned all visitors from Eritrea after it refused to take back rejected asylum seekers",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/uk-news/2026/dec/11/eritrea-condemns-uks-visa-ban-over-migrant-returns",
+      "tags": [],
+      "title": "Eritrea condemns UK’s visa ban after clash over migrant returns"
+    }
   ]
 }
