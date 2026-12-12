@@ -27,15 +27,18 @@ class TelegramError(RuntimeError):
         self.status = status
 
 
-def call(bot_token, method, data):
-    """Call any Telegram Bot API method and return Telegram's answer."""
+def call(bot_token, method, data, files=None):
+    """Call any Telegram Bot API method and return Telegram's answer. `files` are uploaded with it."""
     url = f"https://api.telegram.org/bot{bot_token}/{method}"
 
     # Only dropped connections are retried. If Telegram answers with an error
     # (e.g. a wrong token, or someone blocked the bot), trying again won't help.
     for pause in RETRY_PAUSES + [None]:
         try:
-            response = requests.post(url, json=data, timeout=30)
+            if files:
+                response = requests.post(url, data=data, files=files, timeout=120)
+            else:
+                response = requests.post(url, json=data, timeout=30)
             break
         except requests.ConnectionError:
             if pause is None:
@@ -78,6 +81,21 @@ def send_message(bot_token, chat_id, text, buttons=None):
         message["reply_markup"] = {"inline_keyboard": buttons}
 
     return call(bot_token, "sendMessage", message)
+
+
+def send_audio(bot_token, chat_id, audio, caption, title):
+    """
+    Send a sound that plays right in the chat. `audio` is the bytes of an .mp3
+    file, or the "file_id" from an earlier send_audio(), so the same file doesn't
+    have to be uploaded again for every person. Returns its file_id.
+    """
+    message = {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML",
+               "title": title, "performer": "TLDR Daily"}
+    if isinstance(audio, str):
+        result = call(bot_token, "sendAudio", {**message, "audio": audio})
+    else:
+        result = call(bot_token, "sendAudio", message, files={"audio": (f"{title}.mp3", audio, "audio/mpeg")})
+    return result["audio"]["file_id"]
 
 
 def send_typing(bot_token, chat_id):

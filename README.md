@@ -50,6 +50,12 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **Measured:** `python -m evals.ask_eval` runs 33 test questions (25 our articles can answer, 8 they can't). On the first day's 40 articles, a right article was in the top 5 for all 25, and all 8 off-topic questions were turned away. Meaning-only search did just as well on a set this small; the keywords are there for exact names as the collection grows.
 - Up to 5 questions a day per person, so the free Gemini quota lasts for everyone. Only your last question and its answer are remembered, for follow-ups, and they're deleted after an hour (or with `/stop`).
 
+**🎧 Sunday podcast**
+- Every Sunday after the brief, the bot sends a 2-minute episode: the week's biggest stories, read aloud, with links to every article.
+- Gemini writes the script from the articles' opening paragraphs, and only those. Then it's **fact-checked twice**: every number must appear in the articles, and a second AI request looks for claims they don't make. Mistakes are sent back to be rewritten, and if a script can't pass, there's no episode that week.
+- If the best free model is too busy, a backup takes over. If the podcast fails, the brief has already gone out, and only I get an alert.
+- For now it's only sent to me. Set `SEND_TO_EVERYONE = True` in `jobs/podcast.py` to send it to all subscribers.
+
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
 - The news is fetched and ranked **once** a day, then personalised for each subscriber. If one person has blocked the bot, they're unsubscribed and everyone else still gets their brief.
@@ -62,7 +68,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 199 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 214 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -98,6 +104,7 @@ dailyTLDR/
 ├── jobs/                     Things that run on a schedule, or once (run by GitHub Actions)
 │   ├── daily.py              10 AM: fetch the news once, send every subscriber their brief
 │   ├── evening.py            9 PM: deep-read check-ins
+│   ├── podcast.py            Sundays, after the brief: make and send the podcast
 │   └── setup_webhook.py      One-time: register the webhook and command menu with Telegram
 ├── tldr/                     The bot's code
 │   ├── news/                 Getting the news and turning it into a brief
@@ -109,6 +116,7 @@ dailyTLDR/
 │   │   ├── threads.py        Spots developing stories across the past week
 │   │   ├── brief.py          Builds and formats the brief
 │   │   ├── ask.py            /ask: saves articles, finds related ones, answers with sources
+│   │   ├── podcast.py        The Sunday podcast: script, fact-check, voice
 │   │   └── recap.py          The Sunday week in review
 │   ├── bot/                  Talking to people
 │   │   ├── commands.py       Replies to commands, takeaways and button taps
@@ -120,7 +128,7 @@ dailyTLDR/
 │   │   ├── telegram_api.py   The Telegram Bot API
 │   │   ├── storage.py        The Upstash Redis database
 │   │   ├── articles_db.py    Supabase + pgvector: saved articles and their embeddings
-│   │   ├── gemini.py         The Gemini API: embeddings and answers
+│   │   ├── gemini.py         The Gemini API: embeddings, answers and the podcast's voice
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
 │   └── website.py            The website: today's brief and the past week
 ├── supabase/
@@ -128,7 +136,7 @@ dailyTLDR/
 ├── evals/
 │   ├── ask_eval.py           Measures how often /ask finds the right article
 │   └── ask_questions.json    ✏️ The test questions and the articles they should find
-├── tests/                    199 automated tests, run on every push
+├── tests/                    214 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -142,6 +150,7 @@ From the project folder:
 pip install -r requirements-dev.txt
 DRY_RUN=1 python -m jobs.daily           # preview the brief without sending
 RECAP=1 DRY_RUN=1 python -m jobs.daily   # preview with the Sunday recap
+DRY_RUN=1 python -m jobs.podcast         # make the podcast (saves podcast.mp3, sends nothing)
 pytest                                   # run the tests
 ```
 

@@ -1,0 +1,4 @@
+# Only for making the Sunday podcast (jobs/podcast.py). Kept out of requirements.txt,
+# so the website and webhook on Vercel stay small.
+-r requirements.txt
+imageio-ffmpeg==0.8.2

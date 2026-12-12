@@ -14,10 +14,10 @@ from tldr.news.fetch import same_story
 STORIES_IN_RECAP = 5
 
 
-def week_in_review_section(history, today):
+def stories_of_the_week(history, today, how_many=STORIES_IN_RECAP):
     """
-    Build the recap section, or return "" if there's nothing to show yet.
-    `today` is a date object.
+    The week's biggest stories (not counting today's), biggest first. Each is a
+    story from the history, plus the day it was sent ("sent_on").
     """
     week_ago = today - timedelta(days=7)
 
@@ -37,13 +37,21 @@ def week_in_review_section(history, today):
 
     picked = []
     for story in stories:
-        if len(picked) == STORIES_IN_RECAP:
+        if len(picked) == how_many:
             break
         # A big story can appear on several days with different headlines - show it once.
         if any(same_story(story["title"], chosen["title"]) for chosen in picked):
             continue
         picked.append(story)
+    return picked
 
+
+def week_in_review_section(history, today):
+    """
+    Build the recap section, or return "" if there's nothing to show yet.
+    `today` is a date object.
+    """
+    picked = stories_of_the_week(history, today)
     if not picked:
         return ""
 

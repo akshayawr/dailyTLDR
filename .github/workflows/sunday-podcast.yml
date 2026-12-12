@@ -1,0 +1,36 @@
+# Makes this week's podcast and sends it only to you. Run it by hand:
+#   Actions > Sunday Podcast > Run workflow
+#
+# You only need this for testing, or to try again if a Sunday's podcast failed.
+# Normally the Daily Brief workflow makes it on Sundays, right after the brief.
+
+name: Sunday Podcast
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  podcast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install libraries
+        run: pip install -r requirements-podcast.txt
+
+      - name: Make and send the podcast
+        run: python -m jobs.podcast
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

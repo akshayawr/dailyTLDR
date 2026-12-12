@@ -14,3 +14,6 @@ venv/
 
 # Design skill for AI coding assistants (reinstall with: uipro init --ai claude)
 .claude/skills/
+
+# Podcast preview
+podcast.mp3

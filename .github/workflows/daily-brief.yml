@@ -52,7 +52,7 @@ jobs:
           cache: pip
 
       - name: Install libraries
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-podcast.txt  # requirements.txt, plus ffmpeg for the Sunday podcast
 
       - name: Send the brief
         run: python -m jobs.daily

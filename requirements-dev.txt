@@ -1,2 +1,2 @@
--r requirements.txt
+-r requirements-podcast.txt
 pytest==8.4.2

@@ -1,10 +1,11 @@
 """
-Talks to Google's Gemini API (free tier), for /ask.
+Talks to Google's Gemini API (free tier), for /ask and the Sunday podcast.
 
-Two jobs:
+Three jobs:
   - embed(): turn texts into embeddings (lists of 768 numbers describing what
     each text is about), so the database can find related articles.
   - generate(): write an answer from a prompt.
+  - speak(): read a text aloud.
 
 The API key comes from the GEMINI_API_KEY environment variable (GitHub
 Secrets, Vercel's Environment Variables, or your .env file) and is never
@@ -17,6 +18,7 @@ its size (768) must stay the same as the database's (see supabase/schema.sql):
 articles embedded by different models can't be compared.
 """
 
+import base64
 import os
 
 import requests
@@ -70,20 +72,42 @@ def embed(texts, for_question=False):
     return embeddings
 
 
-def generate(instructions, prompt):
+def generate(instructions, prompt, max_tokens=2048, model=None, timeout=45):
     """
     Ask the model to write something. `instructions` are the rules it must
     follow (the "system instruction"); `prompt` is the actual request.
-    Returns the text, or "" if the model gave no answer.
+    Returns the text, or "" if the model gave no answer. `max_tokens` limits its
+    length: 100 tokens is about 75 words. `model` is ANSWER_MODEL unless you choose another.
     """
     body = {
         "systemInstruction": {"parts": [{"text": instructions}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         # Room for the model's "thinking" as well as a short answer.
-        "generationConfig": {"maxOutputTokens": 2048},
+        "generationConfig": {"maxOutputTokens": max_tokens},
     }
-    result = _post(f"models/{ANSWER_MODEL}:generateContent", body, timeout=45)
+    result = _post(f"models/{model or ANSWER_MODEL}:generateContent", body, timeout=timeout)
     candidates = result.get("candidates") or [{}]
     parts = candidates[0].get("content", {}).get("parts", [])
     # Skip the model's "thought" parts, keep only the answer.
     return "".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
+
+
+def speak(text, style, voice, model):
+    """
+    Read `text` aloud. `style` says how (e.g. "Read this in an upbeat way:") and
+    isn't read out. `voice` is one of Gemini's voices, e.g. "Puck".
+    Returns the sound as the bytes of a .wav file.
+    """
+    body = {
+        "contents": [{"parts": [{"text": f"{style}\n\n{text}"}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+        },
+    }
+    result = _post(f"models/{model}:generateContent", body, timeout=300)
+    candidates = result.get("candidates") or [{}]
+    for part in candidates[0].get("content", {}).get("parts", []):
+        if "inlineData" in part:
+            return base64.b64decode(part["inlineData"]["data"])
+    raise GeminiError(200, "no sound in the reply")
