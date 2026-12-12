@@ -68,7 +68,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 
 **Engineering**
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
-- **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
+- **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. `/admin` only works from the owner's account.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
 - **Tested:** 242 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
@@ -80,16 +80,22 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
  │ 10:00 AM jobs/daily.py                   │     │ api/webhook.py ◄── Telegram calls    │
  │   RSS feeds → rank → brief + recall Q    │     │   verify secret → tldr/bot/          │
  │ 9:00 PM  jobs/evening.py                 │     │   commands · takeaways · buttons     │
- │   deep-read check-in                     │     └──────────────────┬───────────────────┘
+ │   deep-read check-in                     │     │   + the website                      │
+ │ Sundays  jobs/podcast.py                 │     └──────────────────┬───────────────────┘
+ │   script → voice → video                 │                        │
  └────────────┬──────────────────┬──────────┘                        │
               │                  │                                   │
               ▼                  ▼                                   ▼
   data/sent_history.json    Upstash Redis  ◄─────────────────────────┘
   (committed to the repo)   today's brief · your pick · pending question · journal
+
+              Supabase (saved articles): the daily job writes them, /ask searches them
+              Gemini: embeddings, /ask answers, and the podcast's script and voice
 ```
 
 - **GitHub Actions** runs the jobs: no server, nothing to keep on. GitHub's own scheduler can run hours late, so **cron-job.org** triggers them on time, with GitHub's schedule kept as a backup. The backup starts each job every half hour, and the job checks the clock: the first run from 10 AM sends the brief (9 PM for the check-in) and the rest skip, so a late run never sends at 5 AM or twice.
-- **Vercel** hosts the webhook, which only runs when a message arrives.
+- **Vercel** hosts the webhook, which only runs when a message arrives, and the website.
+- The **podcast and video** are a second GitHub Actions job, started by the daily one on Sundays. It needs an invisible browser and a speech model, which the other jobs and Vercel don't have to install.
 - **Upstash Redis** is the shared memory between the two.
 - **Supabase** (Postgres + pgvector) stores articles and their embeddings for `/ask`: the daily job writes them, the webhook searches them.
 
@@ -161,7 +167,7 @@ RECAP=1 DRY_RUN=1 python -m jobs.daily   # preview with the Sunday recap
 pytest                                   # run the tests
 ```
 
-To preview the Sunday podcast and video (saves `podcast.mp3` and `podcast.mp4`, sends nothing):
+To preview the Sunday podcast and video (saves `podcast.mp3` and `podcast.mp4`, sends nothing). It needs a Gemini key in your `.env`, see below:
 
 ```bash
 pip install -r requirements-podcast.txt
@@ -205,5 +211,8 @@ The token lives only in cron-job.org. Never put it in the code.
 - [x] Developing stories, jargon buster, tags, followed topics
 - [x] Reading list, `/stats`, `/light`
 - [x] Tell me more, smarter ranking, readable-outlet preference
-- [ ] Buttons with words, less clutter, typing indicator, history in Upstash, token expiry reminder
 - [x] Greeting by name, open subscriptions, website
+- [x] `/ask`: questions answered from saved articles, with sources
+- [x] Sunday podcast and video (only sent to me for now)
+- [ ] Podcast and video for every subscriber, and on the website
+- [ ] History in Upstash, token expiry reminder
