@@ -1,10 +1,11 @@
 """Tests for the website (tldr/website.py). Run them with:  pytest"""
 
+import re
 from datetime import date
 
 from tldr.services import storage
 from tests.fakes import FakeRedis
-from tldr.website import build_page
+from tldr.website import TAG_COLOURS, build_page
 
 TODAY = date(2026, 12, 9)
 
@@ -62,3 +63,12 @@ def test_works_without_a_database_or_username():
     page = build_page(None, TODAY)
     assert "No briefs yet" in page
     assert "t.me" not in page
+
+
+def test_tag_colours_arent_used_to_style_anything_else():
+    # ".sky" once styled both the Students tag and the hero's background, so the
+    # tag stretched over its whole card. Tag colours may only appear as ".chip.sky".
+    page = build_page(None, TODAY)
+    for colour in [*TAG_COLOURS.values(), "sand"]:
+        assert f".chip.{colour} " in page
+        assert not re.search(rf"(?<!\.chip)\.{colour}(?![\w-])", page), colour

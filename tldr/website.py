@@ -263,7 +263,7 @@ PAGE = Template("""<!doctype html>
        .sun        the sun itself, gently "breathing"
        .rays       turn slowly behind it
      They all sit behind the hero's content and don't block anything. */
-  .horizon, .sky, .sun-path { position: absolute; pointer-events: none; z-index: 0; }
+  .horizon, .night, .sun-path { position: absolute; pointer-events: none; z-index: 0; }
   .horizon {
     left: 50%; bottom: -30%; width: 140%; height: 90%; transform: translateX(-50%);
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(246, 185, 59, 0.38), transparent 70%);
@@ -284,7 +284,7 @@ PAGE = Template("""<!doctype html>
   }
 
   /* Stars: each layer is a handful of dots, and the layers twinkle out of step. */
-  .sky { inset: 0; -webkit-mask: linear-gradient(#000 35%, transparent 72%); mask: linear-gradient(#000 35%, transparent 72%); }
+  .night { inset: 0; -webkit-mask: linear-gradient(#000 35%, transparent 72%); mask: linear-gradient(#000 35%, transparent 72%); }
   .stars {
     position: absolute; inset: -12px; opacity: 0.75;
     transform: translate(calc(var(--mouse-x, 0) * var(--depth)), calc(var(--mouse-y, 0) * var(--depth)));
@@ -596,7 +596,7 @@ PAGE = Template("""<!doctype html>
 <body>
 
 <header class="hero">
-  <div class="sky" aria-hidden="true">
+  <div class="night" aria-hidden="true">
     <div class="stars"></div><div class="stars"></div><div class="stars"></div><div class="shooting-star"></div>
   </div>
   <div class="horizon" aria-hidden="true"></div>
