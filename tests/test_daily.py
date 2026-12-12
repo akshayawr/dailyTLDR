@@ -89,3 +89,24 @@ def test_story_news_is_remembered_after_the_brief(monkeypatch):
 
     story = storage.load_stories(db, OWNER)[0]
     assert story["latest"] == news["title"] and story["last_seen"] == "2026-12-09"
+
+
+# --- When the brief is sent -----------------------------------------------------------
+
+def at(hour, minute=0):
+    from datetime import datetime
+    return datetime(2026, 12, 13, hour, minute, tzinfo=daily.SINGAPORE_TIME)
+
+
+def test_late_backup_runs_dont_send_the_brief_in_the_middle_of_the_night():
+    assert daily.reason_to_skip(at(5, 10), {}, force=None)
+    assert daily.reason_to_skip(at(9, 59), {}, force=None)
+
+
+def test_first_run_from_10am_sends_and_later_ones_skip():
+    assert daily.reason_to_skip(at(10), {"2026-12-12": []}, force=None) is None
+    assert daily.reason_to_skip(at(10, 37), {"2026-12-13": []}, force=None)
+
+
+def test_force_always_sends():
+    assert daily.reason_to_skip(at(3), {"2026-12-13": []}, force="1") is None

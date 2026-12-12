@@ -3,19 +3,19 @@
 [![Tests](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml)
 [![Daily Brief](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml)
 
-A Telegram bot that sends a short Singapore and world news brief every day at noon, and then helps you actually **remember** it.
+A Telegram bot that sends a short Singapore and world news brief every day at 10 AM, and then helps you actually **remember** it.
 
 **🌐 Website:** [dailytldr.vercel.app](https://dailytldr.vercel.app), with today's brief, the past week, and a button to subscribe on Telegram.
 
 ## Why I built it
 
-I wanted to stay up to date on the news **without** social media feeds, which are noisy, algorithm-driven and easy to lose time in. So the news comes to me: six stories at 12 PM, under two minutes to read.
+I wanted to stay up to date on the news **without** social media feeds, which are noisy, algorithm-driven and easy to lose time in. So the news comes to me: six stories at 10 AM, under two minutes to read.
 
 But I noticed a second problem: skimming a headline *feels* like knowing the news, yet a day later you can't say what the story was about. So TLDR Daily is designed against headline-skimming. It asks me to put stories into my own words, a technique called retrieval practice that is one of the best-studied ways to make information stick. There's no scoring and no right or wrong. It just asks, I answer, and it shows me the real summary to compare.
 
 ## Features
 
-**The daily brief (12 PM)**
+**The daily brief (10 AM)**
 - 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, The Guardian), each with a one-line summary.
 - **📰 Tell me more:** feed summaries are only about one sentence long, which isn't enough to understand a story. Tapping a story's number makes the bot fetch the article and send its opening paragraphs in the chat, with any jargon in them explained. The recall feature uses these paragraphs too.
 - **Smarter ranking:** stories covered by several outlets come first. In the Singapore section, stories that affect daily life rank above individual crime and court cases.
@@ -57,14 +57,14 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 165 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 172 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
 ```
          GitHub Actions (scheduled)                          Vercel (serverless)
  ┌──────────────────────────────────────────┐     ┌──────────────────────────────────────┐
- │ 12:00 PM jobs/daily.py                   │     │ api/webhook.py ◄── Telegram calls    │
+ │ 10:00 AM jobs/daily.py                   │     │ api/webhook.py ◄── Telegram calls    │
  │   RSS feeds → rank → brief + recall Q    │     │   verify secret → tldr/bot/          │
  │ 9:00 PM  jobs/evening.py                 │     │   commands · takeaways · buttons     │
  │   deep-read check-in                     │     └──────────────────┬───────────────────┘
@@ -75,7 +75,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
   (committed to the repo)   today's brief · your pick · pending question · journal
 ```
 
-- **GitHub Actions** runs the jobs: no server, nothing to keep on. GitHub's own scheduler can run hours late, so **cron-job.org** triggers them on time, with GitHub's schedule kept as a backup. The jobs skip themselves if they've already run that day, so a late backup never sends a duplicate.
+- **GitHub Actions** runs the jobs: no server, nothing to keep on. GitHub's own scheduler can run hours late, so **cron-job.org** triggers them on time, with GitHub's schedule kept as a backup. The backup starts the daily job every half hour, and the job checks the clock: the first run from 10 AM sends the brief and the rest skip, so a late run never sends it at 5 AM or twice.
 - **Vercel** hosts the webhook, which only runs when a message arrives.
 - **Upstash Redis** is the shared memory between the two.
 - **Supabase** (Postgres + pgvector) stores articles and their embeddings for `/ask`: the daily job writes them, the webhook searches them.
@@ -91,7 +91,7 @@ dailyTLDR/
 ├── api/
 │   └── webhook.py            The web address Telegram calls, and the website (served by Vercel)
 ├── jobs/                     Things that run on a schedule, or once (run by GitHub Actions)
-│   ├── daily.py              12 PM: fetch the news once, send every subscriber their brief
+│   ├── daily.py              10 AM: fetch the news once, send every subscriber their brief
 │   ├── evening.py            9 PM: deep-read check-ins
 │   └── setup_webhook.py      One-time: register the webhook and command menu with Telegram
 ├── tldr/                     The bot's code
@@ -120,7 +120,7 @@ dailyTLDR/
 │   └── website.py            The website: today's brief and the past week
 ├── supabase/
 │   └── schema.sql            One-time: the articles table and search function for /ask
-├── tests/                    165 automated tests, run on every push
+├── tests/                    172 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -148,6 +148,19 @@ pytest                                   # run the tests
 4. Run the **Set up webhook** workflow again, so `/ask` appears in the bot's menu.
 
 Articles are saved after each daily brief, so `/ask` has something to answer from after the next one.
+
+### Sending the brief at exactly 10 AM
+
+Without this, GitHub's backup schedule sends the brief some time after 10 AM.
+
+1. **GitHub token:** [create a fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Actions: Read and write**.
+2. **cron-job.org:** create a job that runs every day at 10:00, time zone Asia/Singapore, with:
+   - URL: `https://api.github.com/repos/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml/dispatches`
+   - Method: `POST`
+   - Headers: `Authorization: Bearer YOUR_TOKEN` and `Accept: application/vnd.github+json`
+   - Body: `{"ref":"main"}`
+
+The token lives only in cron-job.org. Never put it in the code.
 
 ## Roadmap
 

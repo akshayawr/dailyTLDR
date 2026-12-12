@@ -41,9 +41,9 @@ SLOW_COMMANDS = {"today", "sg", "world", "light", "ask"}
 ASKS_PER_DAY = 5  # per person, so a few people can't use up the free Gemini quota for everyone
 
 # When the messages arrive, for the bot's replies. The actual times are set in
-# cron-job.org (and the backup schedules in .github/workflows) - if you change
-# them there, change them here too.
-BRIEF_TIME = "12 PM"
+# cron-job.org (with backup schedules in .github/workflows, and BRIEF_HOUR in
+# jobs/daily.py) - if you change them there, change them here too.
+BRIEF_TIME = "10 AM"
 CHECKIN_TIME = "9 PM"
 
 # The bot's commands. jobs/setup_webhook.py sends this list to Telegram, so it

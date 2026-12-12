@@ -30,7 +30,10 @@ def connect():
     The database's address and key, or None if they aren't set (then the
     bot works as before, just without /ask).
     """
-    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    # Supabase's Data API page shows the address with "/rest/v1/" on the end.
+    # We add that part ourselves, so drop it if it was copied too.
+    url = url.split("/rest/v1")[0].rstrip("/")
     key = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
     if not url or not key:
         return None

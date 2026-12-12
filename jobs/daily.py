@@ -1,5 +1,5 @@
 """
-TLDR Daily - the daily brief. GitHub Actions runs this file every day at 12 PM.
+TLDR Daily - the daily brief. GitHub Actions runs this file every day at 10 AM.
 
 What it does:
   1. Fetches the latest Singapore and world headlines from RSS feeds, once,
@@ -37,11 +37,30 @@ from tldr.services.telegram_api import TelegramError, send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"
+BRIEF_HOUR = 10  # 10 AM: the brief is never sent earlier than this (Singapore time)
 SUNDAY = 6  # Python numbers the weekdays from Monday = 0 to Sunday = 6
 
 # Telegram allows about 30 messages a second. Pausing between subscribers
 # keeps us well under that.
 PAUSE_BETWEEN_SUBSCRIBERS = 0.1  # seconds
+
+
+def reason_to_skip(now, history, force):
+    """
+    Why this run shouldn't send the brief, or None if it should.
+
+    Several triggers start this job: cron-job.org at 10:00, plus GitHub's own
+    schedule, which checks every half hour but can itself run many hours late.
+    So the job checks the clock: the first run from 10 AM onwards sends the
+    brief, and all the others skip.
+    """
+    if force:
+        return None
+    if now.hour < BRIEF_HOUR:
+        return f"It's only {now:%H:%M} in Singapore"
+    if now.date().isoformat() in history:
+        return "Today's brief was already sent"
+    return None
 
 
 def run_link():
@@ -146,7 +165,8 @@ def send_to_everyone(db, bot_token, owner, subscribers, send_one):
 
 
 def main():
-    today = datetime.now(SINGAPORE_TIME).date()
+    now = datetime.now(SINGAPORE_TIME)
+    today = now.date()
     history = load_history(HISTORY_FILE)
     skip_titles = recently_sent_titles(history)
 
@@ -165,10 +185,9 @@ def main():
         print("\nButtons:", [[button["text"] for button in row] for row in buttons])
         return
 
-    # The brief can be started by more than one trigger (cron-job.org at 12:00,
-    # plus GitHub's own schedule as a backup). Only the first one should send it.
-    if today.isoformat() in history and not os.environ.get("FORCE"):
-        print("Today's brief was already sent - skipping. (Set FORCE=1 to send it anyway.)")
+    skip = reason_to_skip(now, history, force=os.environ.get("FORCE"))
+    if skip:
+        print(f"{skip} - skipping. (Set FORCE=1 to send it anyway.)")
         return
 
     # These come from GitHub Secrets (or your terminal when testing).

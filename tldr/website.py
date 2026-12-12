@@ -22,7 +22,7 @@ from tldr.services import storage
 
 DAYS_SHOWN = 7
 REPO_URL = "https://github.com/akshayawr/dailyTLDR"
-BRIEF_TIME = "12 PM"
+BRIEF_TIME = "10 AM"
 PREVIEW_STORIES = 2       # stories per section in the phone preview
 PREVIEW_TITLE_LENGTH = 72
 
@@ -134,7 +134,7 @@ def phone_preview(brief_headlines, day):
         lines.append(f"<p class=\"section\"><b>{heading}</b></p><ol>")
         lines += [f"<li>{escape(title, quote=False)}</li>" for title in sections[key]]
         lines.append("</ol>")
-    lines.append('<span class="time">12:00</span></div>')
+    lines.append('<span class="time">10:00</span></div>')
     lines.append('<div class="tg-buttons"><span>🇸🇬 1</span><span>🇸🇬 2</span><span>🇸🇬 3</span></div>')
     lines.append('<div class="tg-buttons"><span>📖 Pick one to read</span><span>🔖 Save for later</span></div>')
     return "\n".join(lines)
@@ -143,7 +143,7 @@ def phone_preview(brief_headlines, day):
 def news_section(briefs, today):
     """Today's brief (or the latest one), then the rest of the week folded away."""
     if not briefs:
-        return '<p class="muted center">No briefs yet. Check back after 12 PM.</p>'
+        return f'<p class="muted center">No briefs yet. Check back after {BRIEF_TIME}.</p>'
 
     parts = []
     latest_day, latest = briefs[0]
@@ -449,7 +449,7 @@ PAGE = Template("""<!doctype html>
     <div class="steps">
       <div class="step"><div class="num">1</div><h3>Tap the button</h3><p>Opens TLDR Daily in Telegram.</p></div>
       <div class="step"><div class="num">2</div><h3>Press Start</h3><p>That's the whole setup.</p></div>
-      <div class="step"><div class="num">3</div><h3>Read at $brief_time</h3><p>Your brief arrives every day at noon.</p></div>
+      <div class="step"><div class="num">3</div><h3>Read at $brief_time</h3><p>Your brief arrives every day.</p></div>
     </div>
   </div>
 </section>

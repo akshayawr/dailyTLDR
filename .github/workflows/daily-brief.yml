@@ -4,14 +4,15 @@ name: Daily Brief
 
 on:
   # The main trigger is cron-job.org, which starts this workflow at exactly
-  # 12:00 PM Singapore time through the "workflow_dispatch" below.
+  # 10:00 AM Singapore time through the "workflow_dispatch" below.
   #
-  # GitHub's own schedule is only a backup: it can run hours late. If the brief
-  # was already sent today, jobs/daily.py skips, so the backup never sends a double.
-  # Cron times are in UTC. 12:30 PM Singapore (UTC+8) = 4:30 AM UTC.
+  # GitHub's own schedule is only a backup: it can run many hours late (a single
+  # daily run once arrived at 5 AM). So it runs every half hour instead, and
+  # jobs/daily.py checks the clock: the first run from 10 AM Singapore time
+  # sends the brief, and all the others skip.
   # Format: minute hour day-of-month month day-of-week
   schedule:
-    - cron: "30 4 * * *"
+    - cron: "7,37 * * * *"
 
   # Lets cron-job.org (and you, with the "Run workflow" button) start it.
   workflow_dispatch:
@@ -21,13 +22,17 @@ on:
         type: boolean
         default: false
       force:
-        description: "Send even if today's brief was already sent"
+        description: "Send now, even if it's before 10 AM or today's brief was already sent"
         type: boolean
-        default: true
+        default: false
 
 # Allows this workflow to commit the updated history file back to the repo.
 permissions:
   contents: write
+
+# Only one run at a time, so two triggers can't both send the brief.
+concurrency:
+  group: daily-brief
 
 jobs:
   send-brief:
@@ -35,6 +40,10 @@ jobs:
     steps:
       - name: Download the code
         uses: actions/checkout@v4
+        with:
+          # The newest version of the branch, not the one from when this run was
+          # scheduled. A late run needs the latest history to know what was sent.
+          ref: ${{ github.ref_name }}
 
       - name: Install Python
         uses: actions/setup-python@v5

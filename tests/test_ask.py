@@ -259,3 +259,12 @@ def test_supabase_search_sends_a_pgvector_and_the_right_key_header(monkeypatch):
 
     articles_db.search({"url": "https://x.supabase.co", "key": "eyJlegacy"}, [0.5], 5)
     assert requests_made[1][2]["Authorization"] == "Bearer eyJlegacy"  # old-style service_role key
+
+
+@pytest.mark.parametrize("url", ["https://x.supabase.co", "https://x.supabase.co/",
+                                 "https://x.supabase.co/rest/v1", "https://x.supabase.co/rest/v1/"])
+def test_supabase_address_works_however_it_was_copied(monkeypatch, url):
+    monkeypatch.undo()  # use the real connect()
+    monkeypatch.setenv("SUPABASE_URL", url)
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_abc")
+    assert articles_db.connect()["url"] == "https://x.supabase.co"

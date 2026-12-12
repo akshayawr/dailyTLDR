@@ -30,11 +30,11 @@ def test_shows_today_and_earlier_days():
     assert 'href="https://t.me/TLDRDailyBot?start=web"' in page
 
 
-def test_before_noon_says_when_todays_brief_arrives():
+def test_before_brief_time_says_when_todays_brief_arrives():
     db = FakeRedis()
     storage.save_brief(db, "2026-12-08", brief(story("Yesterday's story", "CNA")))
     page = build_page(db, TODAY)
-    assert "arrives at 12 PM" in page
+    assert "arrives at 10 AM" in page
     assert "Yesterday" in page
 
 
