@@ -10,7 +10,7 @@ What it does:
   3. Asks each subscriber what they remember about yesterday's biggest story.
   On Sundays, it also adds a recap of the week, their takeaways and reading list.
   4. Saves the day's articles to Supabase with their embeddings, for /ask.
-  5. On Sundays, makes and sends the podcast (see jobs/podcast.py).
+  5. On Sundays, starts the podcast and video (see jobs/podcast.py).
   If anything goes wrong, it sends the owner (you) an alert.
 
 Run it yourself, from the project folder (the one with README.md):
@@ -24,10 +24,9 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 
-from jobs.podcast import send_podcast
 from tldr.news.article import fetch_paragraphs
 from tldr.news.ask import save_new_articles
-from tldr.services import articles_db, gemini, storage
+from tldr.services import articles_db, storage
 from tldr.news.brief import ACTION_ROW, all_headlines, fetch_shared_brief, format_brief, personalise
 from tldr.services.history import add_today, load_history, recently_sent_titles, save_history
 from tldr.bot.reading_list import reminder_section
@@ -230,22 +229,18 @@ def main():
     # if Supabase or Gemini is down, everyone still got their brief.
     save_articles_for_ask(bot_token, owner, shared, candidates, today)
 
-    # Step 4: the Sunday podcast. Last, because it's the slowest part.
+    # Step 4: on Sundays, ask for the podcast and video. They take a while, so
+    # they're made by a separate job that starts when this one is done.
     if include_recap:
-        make_podcast(bot_token, owner, subscribers, history, today)
+        ask_for_podcast()
 
 
-def make_podcast(bot_token, owner, subscribers, history, today):
-    """Make and send the podcast. A failure only sends you an alert."""
-    if not gemini.api_key():
-        print("GEMINI_API_KEY not set - skipping the podcast.")
-        return
-    try:
-        send_podcast(bot_token, owner, subscribers, history, today)
-    except Exception as error:
-        print(f"Couldn't make the podcast: {error}")
-        send_message(bot_token, owner, f"⚠️ <b>No podcast this week</b> ({type(error).__name__}). "
-                                       f"The brief went out as normal.{run_link()}")
+def ask_for_podcast():
+    """Tell GitHub Actions to run the podcast job next (see .github/workflows/daily-brief.yml)."""
+    output_file = os.environ.get("GITHUB_OUTPUT")  # only set when running on GitHub
+    if output_file:
+        with open(output_file, "a", encoding="utf-8") as file:
+            file.write("podcast=yes\n")
 
 
 def save_articles_for_ask(bot_token, owner, shared, candidates, today):

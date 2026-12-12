@@ -1,4 +1,9 @@
-# Only for making the Sunday podcast (jobs/podcast.py). Kept out of requirements.txt,
-# so the website and webhook on Vercel stay small.
+# Only for making the Sunday podcast and video (jobs/podcast.py). Kept out of
+# requirements.txt, so the website and webhook on Vercel stay small.
 -r requirements.txt
+# Converts sound and video
 imageio-ffmpeg==0.8.2
+# Draws the video's frames in an invisible browser
+playwright==1.66.0
+# Speech-to-text: checks the recording, and times the captions
+faster-whisper==1.2.1

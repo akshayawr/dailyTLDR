@@ -37,6 +37,8 @@ concurrency:
 jobs:
   send-brief:
     runs-on: ubuntu-latest
+    outputs:
+      podcast: ${{ steps.brief.outputs.podcast }}  # "yes" if a Sunday brief was just sent
     steps:
       - name: Download the code
         uses: actions/checkout@v4
@@ -52,9 +54,10 @@ jobs:
           cache: pip
 
       - name: Install libraries
-        run: pip install -r requirements-podcast.txt  # requirements.txt, plus ffmpeg for the Sunday podcast
+        run: pip install -r requirements.txt
 
       - name: Send the brief
+        id: brief
         run: python -m jobs.daily
         env:
           # Read from Settings > Secrets and variables > Actions on GitHub.
@@ -85,3 +88,12 @@ jobs:
           git commit -m "Update sent-headline history" || echo "Nothing to save"
           git pull --rebase
           git push
+
+  # On Sundays, once the brief is out: the podcast and the video.
+  podcast:
+    needs: send-brief
+    if: needs.send-brief.outputs.podcast == 'yes'
+    uses: ./.github/workflows/sunday-podcast.yml
+    with:
+      sunday_run: true
+    secrets: inherit

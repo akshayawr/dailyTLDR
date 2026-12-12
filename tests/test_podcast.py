@@ -1,5 +1,5 @@
 """
-Tests for the Sunday podcast (tldr/news/podcast.py and jobs/podcast.py).
+Tests for the Sunday podcast (tldr/news/podcast.py and jobs/podcast.py). The video's are in test_video.py.
 
 Gemini and Telegram are replaced with fakes. Run them with:  pytest
 """
@@ -15,9 +15,9 @@ import pytest
 from jobs import daily
 from jobs import podcast as job
 from tldr.news import podcast
-from tldr.services import gemini, telegram_api
+from tldr.services import gemini, storage, telegram_api
 from tldr.services.gemini import GeminiError
-from tests.fakes import FakeTelegram
+from tests.fakes import FakeRedis
 
 SUNDAY = date(2026, 12, 13)
 HISTORY = {"2026-12-10": [
@@ -69,24 +69,24 @@ def test_notes_use_spoken_names_and_the_articles_text():
 
 
 def test_invented_numbers_are_caught_without_asking_the_ai(ai):
-    assert "500000" in podcast.find_problems("About 500,000 diners", NOTES)
+    assert "500000" in podcast.find_problems("[1] About 500,000 diners", NOTES)
     assert ai["used"] == []
 
 
 def test_numbers_can_be_written_differently(ai):
     ai["verdicts"] = ["OK."]
-    assert podcast.find_problems("9 firms, and 340000 diners", NOTES) == ""
+    assert podcast.find_problems("[1] 9 firms, and 340000 diners", NOTES) == ""
 
 
 def test_script_is_rewritten_until_the_checker_is_happy(ai):
-    ai["scripts"] = ["Rescuers cleared the rubble.", "**Rescuers** are clearing it, says CNA."]
+    ai["scripts"] = ["[1] Rescuers cleared the rubble.", "Hi!\n\n[1] **Rescuers** are clearing it, says CNA."]
     ai["verdicts"] = ["'cleared': it's still under way", "OK"]
-    assert podcast.write_script(NOTES) == "Rescuers are clearing it, says Channel NewsAsia."
+    assert podcast.write_script(NOTES) == "Hi!\n\n[1] Rescuers are clearing it, says Channel NewsAsia."
     assert "'cleared': it's still under way" in ai["requests"][1]
 
 
 def test_no_podcast_if_the_script_stays_wrong(ai):
-    ai["scripts"] = ["Wrong."] * podcast.WRITING_TRIES
+    ai["scripts"] = ["[1] Wrong."] * podcast.WRITING_TRIES
     ai["verdicts"] = ["Wrong!"] * podcast.WRITING_TRIES
     with pytest.raises(podcast.PodcastError):
         podcast.write_script(NOTES)
@@ -94,8 +94,8 @@ def test_no_podcast_if_the_script_stays_wrong(ai):
 
 def test_a_busy_model_is_replaced_by_the_next_one(ai):
     ai["broken"] = {podcast.WRITING_MODELS[0]}
-    ai["scripts"], ai["verdicts"] = ["Hello."], ["OK"]
-    assert podcast.write_script(NOTES) == "Hello."
+    ai["scripts"], ai["verdicts"] = ["[1] Hello."], ["OK"]
+    assert podcast.write_script(NOTES) == "[1] Hello."
     assert set(ai["used"]) == {podcast.WRITING_MODELS[1]}
 
     ai["broken"] = set(podcast.WRITING_MODELS)
@@ -103,13 +103,54 @@ def test_a_busy_model_is_replaced_by_the_next_one(ai):
         podcast.write_script(NOTES)
 
 
+def test_a_story_without_its_number_is_caught(ai):
+    assert "found []" in podcast.find_problems("Nine firms were hit.", NOTES)
+
+
+def test_story_numbers_are_never_read_aloud():
+    script = "Welcome!\n\n[2] First story.\n\n[1] Second story.\n\nBye!"
+    assert podcast.split_script(script) == [(None, "Welcome!"), (2, "First story."), (1, "Second story."), (None, "Bye!")]
+    assert podcast.spoken_words(script) == "Welcome!\n\nFirst story.\n\nSecond story.\n\nBye!"
+
+
 # --- The sound ------------------------------------------------------------------------------
 
-def test_a_recording_that_stops_early_is_redone(monkeypatch):
-    recordings = [wav(2), wav(20)]
-    monkeypatch.setattr(gemini, "speak", lambda *args: recordings.pop(0))
-    _, seconds = podcast.record("word " * 60)
-    assert seconds == 20
+SCRIPT = "Welcome to the TLDR Daily Sunday recap. Here is what happened this past week in the news."
+
+
+def hear(text):
+    return [(word, n * 0.3, n * 0.3 + 0.2) for n, word in enumerate(text.split())]
+
+
+@pytest.mark.parametrize("bad", [
+    "Read this in an upbeat lively way. " + SCRIPT,  # the voice read our instructions out loud (this really happened)
+    "Welcome to the TLDR Daily Sunday recap.",       # it stopped early
+    SCRIPT + " Thanks for listening and goodbye everyone",
+    "",
+])
+def test_a_bad_recording_is_redone(monkeypatch, bad):
+    heard = [hear(bad), hear(SCRIPT.replace("TLDR", "T.L.D.R."))]
+    monkeypatch.setattr(gemini, "speak", lambda *args: wav(20))
+    monkeypatch.setattr(podcast, "listen", lambda sound: heard.pop(0))
+    _, seconds, words = podcast.record(SCRIPT)
+    assert seconds == 20 and heard == [] and len(words) == len(SCRIPT.split())
+
+
+def test_no_podcast_if_every_recording_is_bad(monkeypatch):
+    monkeypatch.setattr(gemini, "speak", lambda *args: wav(20))
+    monkeypatch.setattr(podcast, "listen", lambda sound: hear("Read this nicely please: " + SCRIPT))
+    with pytest.raises(podcast.PodcastError):
+        podcast.record(SCRIPT)
+
+
+def test_style_is_sent_separately_from_the_words(monkeypatch):
+    sent = []
+    def post(path, body, timeout):
+        sent.append(body)
+        return {"candidates": [{"content": {"parts": [{"inlineData": {"data": "aGk="}}]}}]}
+    monkeypatch.setattr(gemini, "_post", post)
+    assert gemini.speak("Hello.", "Upbeat", "Puck", "model") == b"hi"
+    assert sent[0]["contents"][0]["parts"] == [{"text": "Hello.", "speechMetadata": {"style": "Upbeat"}}]
 
 
 def test_mp3_is_made():
@@ -130,44 +171,72 @@ def test_caption_links_every_story_and_fits_telegrams_limit():
 
 # --- Sending --------------------------------------------------------------------------------
 
+EPISODE = {"mp3": b"mp3", "caption": "c", "script": "s", "seconds": 120}
+
+
 @pytest.fixture
 def sent(monkeypatch):
+    """Runs jobs/podcast.py with fakes. Records (what, chat, file) for everything sent."""
     sent = []
-    def send_audio(token, chat_id, audio, caption, title):
-        sent.append((chat_id, audio))
-        return "file-id"
-    monkeypatch.setattr(job, "send_audio", send_audio)
+    db = FakeRedis()
+    for chat_id in ("111", "222", "333"):
+        storage.subscribe(db, chat_id)
+    monkeypatch.setattr(storage, "connect", lambda: db)
+    monkeypatch.setattr(job, "send_audio", lambda token, chat, file, *rest: sent.append(("audio", chat, file)) or "audio-id")
+    monkeypatch.setattr(job, "send_video", lambda token, chat, file, *rest: sent.append(("video", chat, file)) or "video-id")
+    monkeypatch.setattr(job, "send_message", lambda token, chat, text: sent.append(("alert", chat, text)))
     monkeypatch.setattr(job, "PAUSE_BETWEEN_SUBSCRIBERS", 0)
-    monkeypatch.setattr(job, "make_episode", lambda *args: {"mp3": b"mp3", "caption": "c", "script": "s", "seconds": 120})
+    monkeypatch.setattr(job, "make_episode", lambda *args: EPISODE)
+    monkeypatch.setattr(job, "make_video", lambda episode, today, file: file.write_bytes(b"mp4") and 121.0)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "111")
+    monkeypatch.delenv("DRY_RUN", raising=False)
+    monkeypatch.delenv("SUNDAY_RUN", raising=False)
     return sent
 
 
-def test_only_the_owner_gets_it_at_first(sent):
+def test_only_the_owner_gets_it_at_first(monkeypatch, sent):
     assert job.SEND_TO_EVERYONE is False
-    job.send_podcast("t", "111", ["111", "222"], HISTORY, SUNDAY)
-    assert sent == [("111", b"mp3")]
+    monkeypatch.setenv("SUNDAY_RUN", "1")
+    job.main()
+    assert sent == [("audio", "111", b"mp3"), ("video", "111", b"mp4")]
 
 
-def test_sending_to_everyone_uploads_once(monkeypatch, sent):
+def test_sending_to_everyone_uploads_each_file_once(monkeypatch, sent):
     monkeypatch.setattr(job, "SEND_TO_EVERYONE", True)
-    job.send_podcast("t", "111", ["111", "222", "333"], HISTORY, SUNDAY)
-    assert sent == [("111", b"mp3"), ("222", "file-id"), ("333", "file-id")]
+    monkeypatch.setenv("SUNDAY_RUN", "1")
+    job.main()
+    assert sent == [("audio", "111", b"mp3"), ("audio", "222", "audio-id"), ("audio", "333", "audio-id"),
+                    ("video", "111", b"mp4"), ("video", "222", "video-id"), ("video", "333", "video-id")]
+
+
+def test_running_it_by_hand_never_sends_to_everyone(monkeypatch, sent):
+    monkeypatch.setattr(job, "SEND_TO_EVERYONE", True)
+    job.main()
+    assert {chat for _, chat, _ in sent} == {"111"}
+
+
+def test_if_the_video_fails_the_audio_was_already_sent(monkeypatch, sent):
+    def broken(*args):
+        raise RuntimeError("secret details")
+    monkeypatch.setattr(job, "make_video", broken)
+    with pytest.raises(RuntimeError):
+        job.main()
+    assert [what for what, _, _ in sent] == ["audio", "alert"]
+    assert "No video this week" in sent[1][2] and "secret" not in sent[1][2]
+
+
+def test_sunday_brief_asks_github_for_the_podcast(monkeypatch, tmp_path):
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    daily.ask_for_podcast()
+    assert output.read_text() == "podcast=yes\n"
+    monkeypatch.delenv("GITHUB_OUTPUT")
+    daily.ask_for_podcast()  # on your own computer: does nothing
 
 
 def test_no_stories_means_no_podcast():
     assert podcast.make_episode({}, SUNDAY, no_paragraphs) is None
-
-
-def test_a_failed_podcast_only_alerts_the_owner(monkeypatch):
-    telegram = FakeTelegram()
-    monkeypatch.setattr(daily, "send_message", telegram.send_message)
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    def broken(*args):
-        raise podcast.PodcastError("nope")
-    monkeypatch.setattr(daily, "send_podcast", broken)
-    daily.make_podcast("t", "111", ["111", "222"], HISTORY, SUNDAY)  # doesn't raise
-    assert [chat_id for chat_id, _, _ in telegram.sent] == ["111"]
-    assert "No podcast this week" in telegram.last_text
 
 
 def test_audio_is_uploaded_to_telegram_as_a_file(monkeypatch):

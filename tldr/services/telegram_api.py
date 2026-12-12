@@ -98,6 +98,17 @@ def send_audio(bot_token, chat_id, audio, caption, title):
     return result["audio"]["file_id"]
 
 
+def send_video(bot_token, chat_id, video, caption, seconds, width, height):
+    """Like send_audio(), for an .mp4 file (up to 50 MB)."""
+    message = {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML",
+               "duration": round(seconds), "width": width, "height": height, "supports_streaming": True}
+    if isinstance(video, str):
+        result = call(bot_token, "sendVideo", {**message, "video": video})
+    else:
+        result = call(bot_token, "sendVideo", message, files={"video": ("tldr-daily.mp4", video, "video/mp4")})
+    return result["video"]["file_id"]
+
+
 def send_typing(bot_token, chat_id):
     """
     Show "typing..." at the top of the chat while the bot works on a slow reply

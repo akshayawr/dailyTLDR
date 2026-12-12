@@ -50,11 +50,13 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **Measured:** `python -m evals.ask_eval` runs 33 test questions (25 our articles can answer, 8 they can't). On the first day's 40 articles, a right article was in the top 5 for all 25, and all 8 off-topic questions were turned away. Meaning-only search did just as well on a set this small; the keywords are there for exact names as the collection grows.
 - Up to 5 questions a day per person, so the free Gemini quota lasts for everyone. Only your last question and its answer are remembered, for follow-ups, and they're deleted after an hour (or with `/stop`).
 
-**🎧 Sunday podcast**
-- Every Sunday after the brief, the bot sends a 2-minute episode: the week's biggest stories, read aloud, with links to every article.
-- Gemini writes the script from the articles' opening paragraphs, and only those. Then it's **fact-checked twice**: every number must appear in the articles, and a second AI request looks for claims they don't make. Mistakes are sent back to be rewritten, and if a script can't pass, there's no episode that week.
-- If the best free model is too busy, a backup takes over. If the podcast fails, the brief has already gone out, and only I get an alert.
-- For now it's only sent to me. Set `SEND_TO_EVERYONE = True` in `jobs/podcast.py` to send it to all subscribers.
+**🎧 Sunday podcast and 🎬 video**
+- Every Sunday after the brief, the bot sends a 2-minute episode: the week's biggest stories, read aloud, with links to every article. A few minutes later comes the video version.
+- **Script:** Gemini writes it from the articles' opening paragraphs, and only those. Then it's **fact-checked twice**: every number must appear in the articles, and a second AI request looks for claims they don't make. Mistakes are sent back to be rewritten, and if a script can't pass, there's no episode that week.
+- **Voice:** Gemini reads it, then a speech-to-text model (**Whisper**) listens to the recording. If words are missing or extra, it's recorded again.
+- **Video:** a vertical, animated web page in the website's style, photographed 25 times a second by an invisible browser (**Playwright**) and joined with **ffmpeg**. The sun travels through the episode, facts pop up as they're said, and captions highlight each word, using the times Whisper heard them. No news photos, and no AI-generated footage.
+- If the best free model is too busy, a backup takes over. If something fails, the brief has already gone out, and only I get an alert.
+- For now they're only sent to me. Set `SEND_TO_EVERYONE = True` in `jobs/podcast.py` to send them to all subscribers.
 
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
@@ -68,7 +70,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 214 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 242 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -93,7 +95,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 
 ## Tech
 
-Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Telegram Bot API · GitHub Actions (cron and CI) · Vercel serverless functions · Upstash Redis · Supabase (Postgres + pgvector) · Gemini API (embeddings + answers)
+Python 3.12 · `feedparser` · `requests` · `upstash-redis` · `pytest` · Telegram Bot API · GitHub Actions (cron and CI) · Vercel serverless functions · Upstash Redis · Supabase (Postgres + pgvector) · Gemini API (embeddings, answers, scripts and voice) · Whisper · Playwright · ffmpeg
 
 ## Project structure
 
@@ -104,7 +106,7 @@ dailyTLDR/
 ├── jobs/                     Things that run on a schedule, or once (run by GitHub Actions)
 │   ├── daily.py              10 AM: fetch the news once, send every subscriber their brief
 │   ├── evening.py            9 PM: deep-read check-ins
-│   ├── podcast.py            Sundays, after the brief: make and send the podcast
+│   ├── podcast.py            Sundays, after the brief: make and send the podcast and video
 │   └── setup_webhook.py      One-time: register the webhook and command menu with Telegram
 ├── tldr/                     The bot's code
 │   ├── news/                 Getting the news and turning it into a brief
@@ -130,13 +132,19 @@ dailyTLDR/
 │   │   ├── articles_db.py    Supabase + pgvector: saved articles and their embeddings
 │   │   ├── gemini.py         The Gemini API: embeddings, answers and the podcast's voice
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
+│   ├── video/                The Sunday video
+│   │   ├── timing.py         When each word is said, for captions (Whisper)
+│   │   ├── scenes.py         What each story's scene shows
+│   │   ├── page.html         ✏️ The look: an animated web page
+│   │   ├── render.py         Turns the page into an .mp4
+│   │   └── make.py           Puts those steps together
 │   └── website.py            The website: today's brief and the past week
 ├── supabase/
 │   └── schema.sql            The articles table and search functions for /ask
 ├── evals/
 │   ├── ask_eval.py           Measures how often /ask finds the right article
 │   └── ask_questions.json    ✏️ The test questions and the articles they should find
-├── tests/                    214 automated tests, run on every push
+├── tests/                    242 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -150,8 +158,16 @@ From the project folder:
 pip install -r requirements-dev.txt
 DRY_RUN=1 python -m jobs.daily           # preview the brief without sending
 RECAP=1 DRY_RUN=1 python -m jobs.daily   # preview with the Sunday recap
-DRY_RUN=1 python -m jobs.podcast         # make the podcast (saves podcast.mp3, sends nothing)
 pytest                                   # run the tests
+```
+
+To preview the Sunday podcast and video (saves `podcast.mp3` and `podcast.mp4`, sends nothing):
+
+```bash
+pip install -r requirements-podcast.txt
+python -m playwright install chromium
+set -a; source .env; set +a
+DRY_RUN=1 python -m jobs.podcast
 ```
 
 ### Setting up /ask

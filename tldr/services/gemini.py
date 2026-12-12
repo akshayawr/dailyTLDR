@@ -94,12 +94,13 @@ def generate(instructions, prompt, max_tokens=2048, model=None, timeout=45):
 
 def speak(text, style, voice, model):
     """
-    Read `text` aloud. `style` says how (e.g. "Read this in an upbeat way:") and
-    isn't read out. `voice` is one of Gemini's voices, e.g. "Puck".
+    Read `text` aloud. `style` says how, e.g. "Upbeat and friendly". It's sent
+    separately from the text: put together, the voice sometimes reads it out too.
+    `voice` is one of Gemini's voices, e.g. "Puck".
     Returns the sound as the bytes of a .wav file.
     """
     body = {
-        "contents": [{"parts": [{"text": f"{style}\n\n{text}"}]}],
+        "contents": [{"parts": [{"text": text, "speechMetadata": {"style": style}}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},

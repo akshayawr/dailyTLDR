@@ -1,0 +1,212 @@
+<!doctype html>
+<!--
+  The Sunday video, as a web page. tldr/video/render.py fills in TIMELINE, then
+  calls seek(seconds) for every frame and takes a picture.
+
+  Everything that moves is a normal CSS animation with a delay. The page never
+  plays: seek() moves every animation to the same moment, so each frame is exact.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --navy: #161d3b; --navy-2: #232c5c; --cream: #fbf5ea; --on-navy-muted: #b8bdd6;
+    --ink: #1d2136; --muted: #6a6f82; --amber: #f6b93b; --amber-ink: #2b2006;
+    --smooth: cubic-bezier(0.2, 0.7, 0.2, 1); --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1080px; height: 1920px; overflow: hidden; position: relative; color: var(--cream);
+    font-family: "Plus Jakarta Sans", sans-serif; background: linear-gradient(var(--navy), var(--navy-2));
+  }
+  .fill { position: absolute; inset: 0; }
+
+  /* The sky: it gets warmer as the episode goes on (the script sets --progress, from 0 to 1). */
+  .dawn { background: linear-gradient(transparent 25%, rgba(122, 74, 110, 0.55) 70%, rgba(214, 128, 72, 0.6)); opacity: var(--progress, 0); }
+  .glow { background: radial-gradient(ellipse 85% 34% at 50% 104%, rgba(246, 185, 59, 0.55), transparent); opacity: calc(0.35 + var(--progress, 0) * 0.5); }
+  .star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 4s ease-in-out infinite; }
+  .shooting { position: absolute; width: 240px; height: 4px; border-radius: 4px; opacity: 0; background: linear-gradient(90deg, #fff, transparent);
+    animation: shoot 1s ease-in both; }
+
+  /* The sun: one sun for the whole video. The script moves it; story icons appear on it. */
+  .sun-place { position: absolute; left: 540px; top: 0; width: 0; height: 0; }
+  .rays { position: absolute; inset: -560px; border-radius: 50%; opacity: 0.42;
+    background: repeating-conic-gradient(rgba(255, 207, 92, 0.5) 0deg 7deg, transparent 13deg 24deg, rgba(255, 207, 92, 0.5) 30deg);
+    -webkit-mask: radial-gradient(circle, #000 24%, transparent 66%); mask: radial-gradient(circle, #000 24%, transparent 66%);
+    animation: turn 60s linear infinite; }
+  .halo { position: absolute; inset: -330px; border-radius: 50%; background: radial-gradient(circle, rgba(248, 181, 69, 0.55) 40%, transparent 70%); animation: breathe 6s ease-in-out infinite; }
+  .disc { position: absolute; inset: -180px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #ffe08a, #f8b545 72%); }
+  /* For sad or serious news, the sun dims to a quiet moon. */
+  .moon { position: absolute; inset: -180px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #eef0fb, #b9c0dd 78%); box-shadow: 0 0 130px rgba(190, 200, 240, 0.35); opacity: var(--serious, 0); }
+  .sunny { opacity: calc(1 - var(--serious, 0)); }
+  .icon { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; color: var(--navy); }
+  .icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .icon svg * { stroke-dasharray: 1; animation: draw 1s ease-in-out var(--at) both; }
+
+  /* Top: one bar per story, like Instagram stories. */
+  .bars { position: absolute; top: 84px; left: 70px; right: 70px; display: flex; gap: 12px; }
+  .bar { flex: 1; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 9px; background: var(--amber); transform-origin: 0 50%; }
+  .brand { position: absolute; top: 120px; left: 70px; right: 70px; display: flex; justify-content: space-between; font-weight: 700; font-size: 32px; color: var(--on-navy-muted); }
+  .brand b { color: var(--cream); font-weight: 800; } .brand b span { color: var(--amber); }
+
+  /* Scenes */
+  .scene { position: absolute; left: 80px; right: 80px; text-align: center; }
+  .scene.story { top: 690px; }
+  .leaving { animation: leave 0.35s ease-in var(--leave) forwards; }
+  .topic { display: inline-block; padding: 12px 32px; border-radius: 99px; font-size: 34px; font-weight: 700; color: var(--amber);
+    border: 2px solid rgba(246, 185, 59, 0.5); background: rgba(22, 29, 59, 0.45); animation: rise 0.6s var(--smooth) var(--at) both; }
+  .serious .topic { color: #d5daf0; border-color: rgba(213, 218, 240, 0.45); }
+  .headline { margin: 26px 0 44px; font-weight: 800; font-size: 82px; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; text-shadow: 0 4px 30px rgba(22, 29, 59, 0.55); }
+  .headline.long { font-size: 72px; }
+  .headline span { display: inline-block; animation: word-in 0.6s var(--smooth) var(--at) both; }
+  .facts { display: grid; gap: 22px; width: 860px; margin: 0 auto; }
+  .fact { display: flex; align-items: center; justify-content: center; gap: 26px; min-height: 144px; padding: 18px 36px; border-radius: 36px; background: var(--cream); color: var(--ink); box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.55); animation: pop 0.6s var(--spring) var(--at) both; }
+  .serious .fact { animation-name: rise; animation-timing-function: var(--smooth); }
+  .fact b { font-size: 84px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
+  .fact span { font-size: 38px; line-height: 1.2; font-weight: 600; color: var(--muted); text-align: left; text-wrap: balance; }
+  .fact.words span { font-size: 46px; font-weight: 700; color: var(--ink); text-align: center; }
+  .source { position: absolute; top: 1392px; left: 0; right: 0; text-align: center; font-size: 31px; font-weight: 600; color: #d5d9ea; }
+  .source span { display: inline-block; animation: fade 0.8s ease-out var(--at) both; }
+
+  .intro, .outro { top: 300px; }
+  .intro small, .outro small { display: block; font-size: 44px; font-weight: 700; color: var(--amber); animation: rise 0.8s var(--smooth) var(--at) both; }
+  .intro h1, .outro h1 { font-size: 158px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.04; margin: 12px 0 22px; }
+  .outro h1 { font-size: 124px; }
+  h1 > span { display: inline-block; animation: word-in 0.8s var(--smooth) var(--at) both; }
+  h1 em { font-style: normal; color: var(--amber); }
+  .intro p, .outro p { font-size: 44px; font-weight: 600; color: #d5d9ea; animation: rise 0.8s var(--smooth) var(--at) both; }
+
+  /* Captions: the word being said is highlighted. */
+  .caption { position: absolute; left: 60px; right: 60px; top: 1500px; height: 230px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px 4px;
+    font-size: 70px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+  .caption span { padding: 2px 12px 6px; border-radius: 18px; color: #fff; text-shadow: 0 3px 16px rgba(10, 14, 34, 0.85); }
+  .caption .later { opacity: 0.6; }
+  .caption .now { background: var(--amber); color: var(--amber-ink); text-shadow: none; }
+  .footnote { position: absolute; bottom: 60px; left: 0; right: 0; text-align: center; font-size: 27px; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(50px); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes word-in { from { opacity: 0; transform: translateY(64px) rotate(4deg); } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.5); } }
+  @keyframes leave { to { opacity: 0; transform: translateY(-70px); } }
+  @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @keyframes breathe { 50% { transform: scale(1.07); } }
+  @keyframes twinkle { 50% { opacity: 0.15; } }
+  @keyframes shoot { from { opacity: 0; transform: rotate(-28deg); } 15% { opacity: 0.9; } to { opacity: 0; transform: rotate(-28deg) translateX(-900px); } }
+</style>
+</head>
+<body>
+<div class="fill dawn"></div><div class="fill glow"></div><div class="fill" id="sky"></div>
+<div class="sun-place" id="sun">
+  <div class="sunny"><div class="rays"></div><div class="halo"></div><div class="disc"></div></div>
+  <div class="moon"></div>
+  <div id="icons"></div>
+</div>
+<div class="bars" id="bars"></div>
+<div class="brand" id="brand"><b>TLDR <span>Daily</span></b><span id="count"></span></div>
+<div id="scenes"></div>
+<div class="caption" id="caption"></div>
+<div class="footnote">Written and read by AI from the articles named on screen</div>
+
+<script>
+const TIMELINE = /*TIMELINE*/null;
+const { scenes, captions, seconds, date } = TIMELINE;
+const stories = scenes.filter(scene => scene.kind === "story");
+const $ = id => document.getElementById(id);
+
+// Make an element. Text is always set as text, never as HTML, because headlines come from outside.
+const make = (parent, tag, className, text, at) => {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  if (at !== undefined) element.style.setProperty("--at", at + "s");
+  parent.append(element);
+  return element;
+};
+const words = (parent, text, at, gap = 0.07) =>
+  text.split(" ").forEach((word, n) => { if (n) parent.append(" "); make(parent, "span", "", word, at + n * gap); });
+
+// Stars, in the same "random" places every time, so all frames match.
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let n = 0; n < 70; n++) {
+  const star = make($("sky"), "div", "star"), size = 2 + random() * 4;
+  star.style.cssText = `left:${random() * 1080}px;top:${random() * 1250}px;width:${size}px;height:${size}px;animation-delay:${-random() * 6}s;animation-duration:${3 + random() * 4}s`;
+}
+
+for (const scene of scenes) {
+  const box = make($("scenes"), "div", `scene ${scene.kind}${scene.serious ? " serious" : ""}`), at = scene.start;
+  scene.parts = [box];
+  if (scene.kind === "story") {
+    const inner = make(box, "div", "leaving");
+    inner.style.setProperty("--leave", scene.end - 0.35 + "s");
+    make(inner, "div", "topic", scene.topic, at + 0.25);
+    words(make(inner, "div", "headline" + (scene.headline.length > 44 ? " long" : "")), scene.headline, at + 0.35);
+    const facts = make(inner, "div", "facts");
+    for (const fact of scene.facts)
+      make(facts, "div", "fact" + (fact.figure ? "" : " words"), undefined, Math.max(fact.at, at + 0.9))
+        .append(...[["b", fact.figure], ["span", fact.label]].filter(([, text]) => text).map(([tag, textContent]) => Object.assign(document.createElement(tag), { textContent })));
+    const source = make($("scenes"), "div", "source");
+    make(source, "span", "", "Source: " + scene.sources.join(" · "), at + 0.8);
+    const icon = make($("icons"), "div", "icon", undefined, at + 0.3);
+    icon.innerHTML = `<svg viewBox="0 0 24 24">${scene.icon}</svg>`;  // from our own icons.json
+    icon.querySelectorAll("svg *").forEach(shape => shape.setAttribute("pathLength", 1));
+    scene.parts.push(source, icon);
+    const star = make($("sky"), "div", "shooting");
+    star.style.cssText = `left:${700 + random() * 300}px;top:${220 + random() * 200}px;animation-delay:${at + 0.2}s`;
+    make(make($("bars"), "div", "bar"), "i");
+  } else {
+    const intro = scene.kind === "intro";
+    make(box, "small", "", intro ? date : "That’s your week", at + (intro ? 0 : 0.2));
+    const title = make(box, "h1");
+    const first = make(title, "span", "", intro ? "TLDR" : "See you", at + (intro ? 0.1 : 0.35));
+    title.append(" ");
+    make(make(title, "span", "", undefined, at + (intro ? 0.25 : 0.5)), "em", "", intro ? "Daily" : "next Sunday");
+    make(box, "p", "", intro ? "The Sunday recap" : "dailytldr.vercel.app", at + (intro ? 0.5 : 0.8));
+  }
+}
+
+const bars = [...document.querySelectorAll(".bar i")];
+const animations = document.getAnimations();
+animations.forEach(animation => animation.pause());
+
+const between = (value, from, to) => Math.min(1, Math.max(0, (value - from) / (to - from)));
+const ease = x => 1 - Math.pow(1 - x, 3);
+const mix = (a, b, x) => a + (b - a) * x;
+
+// Where the sun is in each kind of scene: how far down, and how big.
+const SUN = { hidden: [2150, 1.2], intro: [1130, 1.35], story: [440, 0.94], outro: [1130, 1.6] };
+
+// Show the video exactly as it is at `time`, in seconds.
+function seek(time) {
+  for (const animation of animations) animation.currentTime = time * 1000;
+  const index = scenes.findLastIndex(scene => time >= scene.start), scene = scenes[index], before = scenes[index - 1];
+  scenes.forEach((other, n) => other.parts.forEach(part => part.style.visibility = n === index ? "visible" : "hidden"));
+
+  const moved = ease(between(time, scene.start, scene.start + (index ? 1 : 2.4)));
+  const from = SUN[before ? before.kind : "hidden"], to = SUN[scene.kind];
+  // A little hop between stories, so the sun feels alive. Not into serious ones.
+  const hop = before && before.kind === scene.kind && !scene.serious ? Math.sin(Math.PI * between(time, scene.start, scene.start + 0.5)) * 0.09 : 0;
+  $("sun").style.transform = `translateY(${mix(from[0], to[0], moved) + Math.sin(time * 0.9) * 8}px) scale(${mix(from[1], to[1], moved) + hop})`;
+  $("sun").style.setProperty("--serious", mix(before?.serious ? 1 : 0, scene.serious ? 1 : 0, moved));
+  document.body.style.setProperty("--progress", time / seconds);
+
+  stories.forEach((story, n) => bars[n].style.transform = `scaleX(${between(time, story.start, story.end)})`);
+  const top = scene.kind === "story" ? 1 : 0;
+  $("bars").style.opacity = $("brand").style.opacity = mix(before?.kind === "story" ? 1 : 0, top, between(time, scene.start, scene.start + 0.5));
+  if (top) $("count").textContent = `${stories.indexOf(scene) + 1} of ${stories.length}`;
+
+  const caption = captions.find(c => time >= c.start && time < c.end);
+  $("caption").replaceChildren();
+  if (caption) {
+    const now = caption.words.findLastIndex(([, start]) => time >= start);
+    caption.words.forEach(([word], n) => make($("caption"), "span", n === now ? "now" : n > now ? "later" : "", word));
+  }
+}
+</script>
+</body>
+</html>
