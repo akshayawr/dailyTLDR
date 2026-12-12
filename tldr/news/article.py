@@ -57,7 +57,7 @@ class ParagraphFinder(HTMLParser):
             self.current.append(data)
 
 
-def pick_paragraphs(html, skip_text=""):
+def pick_paragraphs(html, skip_text="", max_paragraphs=MAX_PARAGRAPHS, max_characters=MAX_CHARACTERS):
     """
     The first few real paragraphs of an article's HTML.
     `skip_text` (the feed summary) is left out, so we don't repeat it.
@@ -74,21 +74,21 @@ def pick_paragraphs(html, skip_text=""):
             continue
         if paragraph == skip_text or paragraph in picked:
             continue
-        if total + len(paragraph) > MAX_CHARACTERS and picked:
+        if total + len(paragraph) > max_characters and picked:
             break
         picked.append(paragraph)
         total += len(paragraph)
-        if len(picked) == MAX_PARAGRAPHS:
+        if len(picked) == max_paragraphs:
             break
     return picked
 
 
-def fetch_paragraphs(url, skip_text=""):
+def fetch_paragraphs(url, skip_text="", max_paragraphs=MAX_PARAGRAPHS, max_characters=MAX_CHARACTERS):
     """Download an article and return its opening paragraphs, or [] if that fails."""
     try:
         response = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (TLDR Daily bot)"}, timeout=10)
         if not response.ok:
             return []
-        return pick_paragraphs(response.text, skip_text)
+        return pick_paragraphs(response.text, skip_text, max_paragraphs, max_characters)
     except requests.RequestException:
         return []

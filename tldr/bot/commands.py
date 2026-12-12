@@ -183,7 +183,8 @@ def ask_question(question, chat_id, db, bot_token, is_owner=False):
         send_message(bot_token, chat_id,
                      "❓ Ask me anything about recent news, and I'll answer from the articles I've saved, "
                      "with sources. For example:\n\n<code>/ask why are MRT fares going up?</code>\n"
-                     "<code>/ask what happened with the UN vote?</code>")
+                     "<code>/ask any scams this week?</code>\n\n"
+                     "You can follow up too, like <code>/ask why?</code>")
         return
     if len(question) > ask.MAX_QUESTION_LENGTH:
         send_message(bot_token, chat_id, f"That's a long one! Keep questions under {ask.MAX_QUESTION_LENGTH} characters.")
@@ -194,7 +195,10 @@ def ask_question(question, chat_id, db, bot_token, is_owner=False):
         return
 
     try:
-        text = ask.answer_question(articles, question)
+        previous = storage.load_last_ask(db, chat_id) if db else None
+        text, exchange = ask.answer_question(articles, question, today_in_singapore(), previous)
+        if db and exchange:
+            storage.save_last_ask(db, chat_id, exchange)
     except GeminiError as error:
         print(f"/ask failed: {error}")  # shows up in Vercel's logs
         text = ("I'm getting too many questions right now. Try again in a minute."

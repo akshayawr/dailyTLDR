@@ -42,8 +42,13 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 
 **❓ Ask about the news (`/ask`)**
 - `/ask why are MRT fares going up?` answers from articles the bot has saved, citing each claim like [1] and linking the sources, so you can check them.
-- It uses **RAG** (retrieval-augmented generation): each day's articles are saved to Supabase with **embeddings** (lists of numbers describing what each text is about, made by Gemini). A question is embedded the same way, **pgvector** finds the 5 closest articles, and Gemini answers using only those.
-- Up to 5 questions a day per person, so the free Gemini quota lasts for everyone. Questions aren't stored.
+- It uses **RAG** (retrieval-augmented generation): each day's articles are saved to Supabase with **embeddings** (lists of numbers describing what each text is about, made by Gemini). Up to 5 articles are found for each question, and Gemini answers using only those.
+- **Hybrid search:** **pgvector** finds articles with a similar meaning, Postgres full-text search finds ones with the same words, and the two rankings are combined (reciprocal rank fusion).
+- **Relevance cutoff:** articles that aren't close enough to the question are dropped. If none are left, it says so instead of letting the AI guess.
+- **Follow-ups:** after a question, `/ask why?` works. Gemini first rewrites it as a full question, and the reply shows how it was understood.
+- **Dates:** "this week" or "the last 3 days" only searches that time, and newer articles get a small boost.
+- **Measured:** `python -m evals.ask_eval` runs 33 test questions (25 our articles can answer, 8 they can't). On the first day's 40 articles, a right article was in the top 5 for all 25, and all 8 off-topic questions were turned away. Meaning-only search did just as well on a set this small; the keywords are there for exact names as the collection grows.
+- Up to 5 questions a day per person, so the free Gemini quota lasts for everyone. Only your last question and its answer are remembered, for follow-ups, and they're deleted after an hour (or with `/stop`).
 
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
@@ -57,7 +62,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 176 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 199 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -119,8 +124,11 @@ dailyTLDR/
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
 │   └── website.py            The website: today's brief and the past week
 ├── supabase/
-│   └── schema.sql            One-time: the articles table and search function for /ask
-├── tests/                    176 automated tests, run on every push
+│   └── schema.sql            The articles table and search functions for /ask
+├── evals/
+│   ├── ask_eval.py           Measures how often /ask finds the right article
+│   └── ask_questions.json    ✏️ The test questions and the articles they should find
+├── tests/                    199 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -139,7 +147,7 @@ pytest                                   # run the tests
 
 ### Setting up /ask
 
-1. **Supabase:** create a free project at [supabase.com](https://supabase.com). Open **SQL Editor**, paste in all of `supabase/schema.sql`, and press **Run**.
+1. **Supabase:** create a free project at [supabase.com](https://supabase.com). Open **SQL Editor**, paste in all of `supabase/schema.sql`, and press **Run**. Do this again whenever that file changes (it never deletes your articles).
 2. **Gemini:** get a free API key at [aistudio.google.com](https://aistudio.google.com) (**Get API key**).
 3. **Keys:** add `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `GEMINI_API_KEY` in three places:
    - GitHub: **Settings > Secrets and variables > Actions** (the daily job saves articles)

@@ -7,7 +7,7 @@ Supabase gives every table a web API (called PostgREST), so we can use plain
     POST   /rest/v1/articles              save articles
     GET    /rest/v1/articles?...          read articles
     DELETE /rest/v1/articles?...          delete articles
-    POST   /rest/v1/rpc/match_articles    run the search function
+    POST   /rest/v1/rpc/search_articles   run the search function
 
 The table and the search function are created by supabase/schema.sql.
 
@@ -94,10 +94,32 @@ def delete_older_than(db, day):
         headers=_headers(db, Prefer="return=minimal"), timeout=30))
 
 
-def search(db, question_embedding, how_many):
-    """The `how_many` articles closest in meaning to the question, closest first."""
+def search(db, question_embedding, question_text, how_many, since=None):
+    """
+    Hybrid search: the `how_many` articles closest in meaning to the question,
+    plus the `how_many` best keyword matches. Closest in meaning come first.
+
+    Each article is a dict that includes its "similarity" to the question, its
+    "meaning_rank" (1 = closest) and its "keyword_rank" (None if it shares no
+    words with the question). With `since` (a date), older articles are ignored.
+    """
+    response = requests.post(
+        f"{db['url']}/rest/v1/rpc/search_articles",
+        json={"query_embedding": as_vector(question_embedding), "query_text": question_text,
+              "match_count": how_many, "since": since.isoformat() if since else None},
+        headers=_headers(db), timeout=30)
+    if response.status_code == 404:  # the database doesn't have this function yet
+        print("search_articles() is missing: run supabase/schema.sql in Supabase. Searching by meaning only.")
+        return _search_by_meaning(db, question_embedding, how_many, since)
+    return _check(response).json()
+
+
+def _search_by_meaning(db, question_embedding, how_many, since):
+    """The older search, so /ask keeps working until schema.sql has been run again."""
     response = _check(requests.post(
         f"{db['url']}/rest/v1/rpc/match_articles",
         json={"query_embedding": as_vector(question_embedding), "match_count": how_many},
         headers=_headers(db), timeout=30))
-    return response.json()
+    articles = [{**article, "meaning_rank": place, "keyword_rank": None}
+                for place, article in enumerate(response.json(), start=1)]
+    return [a for a in articles if not since or a["added_on"] >= since.isoformat()]

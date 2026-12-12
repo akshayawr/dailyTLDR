@@ -19,6 +19,7 @@ The keys we use:
     light:<chat>            the last /light stories shown (kept for 1 day)
     name:<chat>             what the bot calls you, e.g. "Akshaya"
     asks:<chat>:2026-12-08  how many /ask questions you asked that day (kept for 1 day)
+    last_ask:<chat>         your last /ask question and its answer, so you can follow up (kept for 1 hour)
     active:2026-12-08       everyone who used the bot that day (kept for 8 days, for /admin)
     events                  a log of joins and leaves, newest first (for /admin)
 
@@ -31,7 +32,8 @@ import os
 
 from upstash_redis import Redis
 
-ONE_DAY = 24 * 60 * 60  # in seconds
+ONE_HOUR = 60 * 60  # in seconds
+ONE_DAY = 24 * ONE_HOUR
 THREE_DAYS = 3 * ONE_DAY
 EIGHT_DAYS = 8 * ONE_DAY
 MAX_TAKEAWAYS = 1000
@@ -128,7 +130,7 @@ def load_events(db):
 def delete_user_data(db, chat_id):
     """Erase everything stored about one person (for /stop)."""
     db.delete(*(f"{kind}:{chat_id}" for kind in
-                ("name", "follows", "stories", "saved", "takeaways", "waiting", "light")))
+                ("name", "follows", "stories", "saved", "takeaways", "waiting", "light", "last_ask")))
 
 
 # --- The story you picked to read properly -----------------------------------
@@ -216,6 +218,17 @@ def count_ask(db, chat_id, day):
     count = db.incr(key)
     db.expire(key, ONE_DAY)
     return count
+
+
+# --- Your last /ask question, so a follow-up like "why?" makes sense ---------------
+
+def save_last_ask(db, chat_id, exchange):
+    """`exchange` is {"question": ..., "answer": ...}. It deletes itself after an hour."""
+    _save(db, f"last_ask:{chat_id}", exchange, ONE_HOUR)
+
+
+def load_last_ask(db, chat_id):
+    return _load(db, f"last_ask:{chat_id}")
 
 
 # --- Your name -------------------------------------------------------------------
