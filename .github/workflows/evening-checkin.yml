@@ -5,16 +5,21 @@ name: Evening Check-in
 
 on:
   # Like the daily brief: cron-job.org starts this at exactly 9:00 PM Singapore
-  # time, and GitHub's schedule is a backup (9:30 PM = 1:30 PM UTC). If the
-  # check-in was already sent today, jobs/evening.py skips.
+  # time, and GitHub's schedule is a backup. That can run many hours late, so it
+  # runs every half hour and jobs/evening.py checks the clock: the first run
+  # from 9 PM Singapore time sends the check-ins, and all the others skip.
   schedule:
-    - cron: "30 13 * * *"
+    - cron: "22,52 * * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: "Send even if today's check-in was already sent"
+        description: "Send now, even if it's before 9 PM or today's check-in was already sent"
         type: boolean
-        default: true
+        default: false
+
+# Only one run at a time, so two triggers can't both send the check-in.
+concurrency:
+  group: evening-checkin
 
 jobs:
   check-in:

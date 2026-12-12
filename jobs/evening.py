@@ -14,6 +14,24 @@ from tldr.bot.reflection import deep_read_question, skip_button
 from tldr.services.telegram_api import send_message
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
+CHECKIN_HOUR = 21  # 9 PM: check-ins are never sent earlier than this (Singapore time)
+EVERYONE = "everyone"  # used in place of a chat ID, to note that the whole job ran today
+
+
+def reason_to_skip(db, now, force):
+    """
+    Why this run shouldn't send check-ins, or None if it should.
+
+    Like the daily brief, several triggers start this job and GitHub's can be
+    many hours late, so the first run from 9 PM sends and the others skip.
+    """
+    if force:
+        return None
+    if now.hour < CHECKIN_HOUR:
+        return f"It's only {now:%H:%M} in Singapore"
+    if storage.checkin_sent(db, EVERYONE, now.date().isoformat()):
+        return "Tonight's check-ins were already sent"
+    return None
 
 
 def check_in(db, bot_token, chat_id, today):
@@ -42,7 +60,8 @@ def check_in(db, bot_token, chat_id, today):
 
 
 def main():
-    today = datetime.now(SINGAPORE_TIME).date().isoformat()
+    now = datetime.now(SINGAPORE_TIME)
+    today = now.date().isoformat()
     bot_token = os.environ["TELEGRAM_BOT_TOKEN"]
     owner = os.environ["TELEGRAM_CHAT_ID"]
 
@@ -51,8 +70,14 @@ def main():
         print("No database configured - nothing to do.")
         return
 
+    skip = reason_to_skip(db, now, force=os.environ.get("FORCE"))
+    if skip:
+        print(f"{skip} - skipping. (Set FORCE=1 to send anyway.)")
+        return
+
     subscribers = storage.load_subscribers(db) or [owner]
     send_to_everyone(db, bot_token, owner, subscribers, lambda chat_id: check_in(db, bot_token, chat_id, today))
+    storage.mark_checkin_sent(db, EVERYONE, today)
     print(f"Checked in on {len(subscribers)} subscribers.")
 
 

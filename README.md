@@ -57,7 +57,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. Only the owner's chat ID gets responses.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 172 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 176 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -75,7 +75,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
   (committed to the repo)   today's brief · your pick · pending question · journal
 ```
 
-- **GitHub Actions** runs the jobs: no server, nothing to keep on. GitHub's own scheduler can run hours late, so **cron-job.org** triggers them on time, with GitHub's schedule kept as a backup. The backup starts the daily job every half hour, and the job checks the clock: the first run from 10 AM sends the brief and the rest skip, so a late run never sends it at 5 AM or twice.
+- **GitHub Actions** runs the jobs: no server, nothing to keep on. GitHub's own scheduler can run hours late, so **cron-job.org** triggers them on time, with GitHub's schedule kept as a backup. The backup starts each job every half hour, and the job checks the clock: the first run from 10 AM sends the brief (9 PM for the check-in) and the rest skip, so a late run never sends at 5 AM or twice.
 - **Vercel** hosts the webhook, which only runs when a message arrives.
 - **Upstash Redis** is the shared memory between the two.
 - **Supabase** (Postgres + pgvector) stores articles and their embeddings for `/ask`: the daily job writes them, the webhook searches them.
@@ -120,7 +120,7 @@ dailyTLDR/
 │   └── website.py            The website: today's brief and the past week
 ├── supabase/
 │   └── schema.sql            One-time: the articles table and search function for /ask
-├── tests/                    172 automated tests, run on every push
+├── tests/                    176 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -149,9 +149,9 @@ pytest                                   # run the tests
 
 Articles are saved after each daily brief, so `/ask` has something to answer from after the next one.
 
-### Sending the brief at exactly 10 AM
+### Sending messages exactly on time
 
-Without this, GitHub's backup schedule sends the brief some time after 10 AM.
+Without this, GitHub's backup schedule sends the brief some time after 10 AM, and the check-in some time after 9 PM.
 
 1. **GitHub token:** [create a fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Actions: Read and write**.
 2. **cron-job.org:** create a job that runs every day at 10:00, time zone Asia/Singapore, with:
@@ -159,6 +159,7 @@ Without this, GitHub's backup schedule sends the brief some time after 10 AM.
    - Method: `POST`
    - Headers: `Authorization: Bearer YOUR_TOKEN` and `Accept: application/vnd.github+json`
    - Body: `{"ref":"main"}`
+3. **Evening check-in:** make a copy of that job for 21:00, with `evening-checkin.yml` in the URL instead of `daily-brief.yml`.
 
 The token lives only in cron-job.org. Never put it in the code.
 
