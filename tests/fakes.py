@@ -37,7 +37,9 @@ class FakeRedis:
         self.data.setdefault(key, set()).update(members)
 
     def srem(self, key, *members):
+        found = self.data.get(key, set()) & set(members)
         self.data.get(key, set()).difference_update(members)
+        return len(found)
 
     def sismember(self, key, member):
         return 1 if member in self.data.get(key, set()) else 0

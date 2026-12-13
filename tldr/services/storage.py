@@ -21,6 +21,8 @@ The keys we use:
     asks:<chat>:2026-12-08  how many /ask questions you asked that day (kept for 1 day)
     last_ask:<chat>         your last /ask question and its answer, so you can follow up (kept for 1 hour)
     active:2026-12-08       everyone who used the bot that day (kept for 8 days, for /admin)
+    episode:2026-12-13:audio   that Sunday's podcast (or :video), for its button (kept for 8 days)
+    wanted:2026-12-13:audio    who tapped Listen (or :video, Watch) before it was ready (kept for 1 day)
     events                  a log of joins and leaves, newest first (for /admin)
 
 Every function takes `db` (the database connection) as its first argument.
@@ -218,6 +220,35 @@ def count_ask(db, chat_id, day):
     count = db.incr(key)
     db.expire(key, ONE_DAY)
     return count
+
+
+# --- The Sunday podcast and video -------------------------------------------------
+# `kind` is "audio" or "video". See tldr/bot/episodes.py.
+
+def save_episode(db, day, kind, item):
+    """`item` is what to send, or {"failed": True} if it couldn't be made."""
+    _save(db, f"episode:{day}:{kind}", item, EIGHT_DAYS)
+
+
+def load_episode(db, day, kind):
+    return _load(db, f"episode:{day}:{kind}")
+
+
+def want_episode(db, chat_id, day, kind):
+    db.sadd(f"wanted:{day}:{kind}", str(chat_id))
+    db.expire(f"wanted:{day}:{kind}", ONE_DAY)
+
+
+def who_wants_episode(db, day, kind):
+    return sorted(db.smembers(f"wanted:{day}:{kind}") or [])
+
+
+def claim_episode(db, chat_id, day, kind):
+    """
+    Cross someone off the list, just before sending it to them. True if they were
+    still on it, so if two programs try at the same moment, only one sends it.
+    """
+    return bool(db.srem(f"wanted:{day}:{kind}", str(chat_id)))
 
 
 # --- Your last /ask question, so a follow-up like "why?" makes sense ---------------

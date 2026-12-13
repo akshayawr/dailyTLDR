@@ -51,12 +51,12 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - Up to 5 questions a day per person, so the free Gemini quota lasts for everyone. Only your last question and its answer are remembered, for follow-ups, and they're deleted after an hour (or with `/stop`).
 
 **🎧 Sunday podcast and 🎬 video**
-- Every Sunday after the brief, the bot sends a 2-minute episode: the week's biggest stories, read aloud, with links to every article. A few minutes later comes the video version.
+- The Sunday brief has two buttons, **🎧 Listen** and **🎬 Watch**, for a 2-minute episode of the week's biggest stories, with links to every article. Nothing is sent unless you tap. If you tap while it's still being made, it arrives when it's ready.
 - **Script:** Gemini writes it from the articles' opening paragraphs, and only those. Then it's **fact-checked twice**: every number must appear in the articles, and a second AI request looks for claims they don't make. Mistakes are sent back to be rewritten, and if a script can't pass, there's no episode that week.
 - **Voice:** Gemini reads it, then a speech-to-text model (**Whisper**) listens to the recording. If words are missing or extra, it's recorded again.
-- **Video:** a vertical, animated web page in the website's style, photographed 25 times a second by an invisible browser (**Playwright**) and joined with **ffmpeg**. The sun travels through the episode, facts pop up as they're said, and captions highlight each word, using the times Whisper heard them. No news photos, and no AI-generated footage.
+- **Video:** a vertical, animated web page in the website's style, photographed 25 times a second by an invisible browser (**Playwright**) and joined with **ffmpeg**. The sun travels through the episode, facts pop up as they're said, and captions highlight each word, using the times Whisper heard them. Stories that aren't sad or about wrongdoing can get a photo from **Wikimedia Commons**: the AI looks at the search results and picks one that really fits, or none, and the photographer is credited. No outlets' photos, and no AI-generated footage.
 - If the best free model is too busy, a backup takes over. If something fails, the brief has already gone out, and only I get an alert.
-- For now they're only sent to me. Set `SEND_TO_EVERYONE = True` in `jobs/podcast.py` to send them to all subscribers.
+- For now only I get the buttons. Set `OFFER_TO_EVERYONE = True` in `tldr/bot/episodes.py` to offer them to all subscribers.
 
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
@@ -64,13 +64,13 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - `/stop` unsubscribes and **deletes** everything stored about that person.
 - An owner-only `/admin` command shows subscribers, joins and leaves, and how many people actually used the bot in the past week.
 
-**Commands:** `/today` · `/ask` · `/sg` · `/world` · `/light` · `/saved` · `/stats` · `/streak` · `/journal` · `/follow` · `/unfollow` · `/name` · `/stop` · `/help`
+**Commands:** the menu shows `/today` · `/ask` · `/saved` · `/journal` · `/follow` · `/help`. These work too: `/sg` · `/world` · `/light` · `/stats` · `/streak` · `/unfollow` · `/name` · `/stop`
 
 **Engineering**
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. `/admin` only works from the owner's account.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 242 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 260 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -112,7 +112,7 @@ dailyTLDR/
 ├── jobs/                     Things that run on a schedule, or once (run by GitHub Actions)
 │   ├── daily.py              10 AM: fetch the news once, send every subscriber their brief
 │   ├── evening.py            9 PM: deep-read check-ins
-│   ├── podcast.py            Sundays, after the brief: make and send the podcast and video
+│   ├── podcast.py            Sundays, after the brief: make the podcast and video
 │   └── setup_webhook.py      One-time: register the webhook and command menu with Telegram
 ├── tldr/                     The bot's code
 │   ├── news/                 Getting the news and turning it into a brief
@@ -130,6 +130,7 @@ dailyTLDR/
 │   │   ├── commands.py       Replies to commands, takeaways and button taps
 │   │   ├── admin.py          The owner-only /admin summary
 │   │   ├── reflection.py     Recall, streak and journal logic
+│   │   ├── episodes.py       The Sunday brief's Listen and Watch buttons
 │   │   ├── reading_list.py   Saving stories for later
 │   │   └── stats.py          The /stats summary
 │   ├── services/             Connecting to other services
@@ -141,6 +142,7 @@ dailyTLDR/
 │   ├── video/                The Sunday video
 │   │   ├── timing.py         When each word is said, for captions (Whisper)
 │   │   ├── scenes.py         What each story's scene shows
+│   │   ├── photos.py         Finds free photos on Wikimedia Commons
 │   │   ├── page.html         ✏️ The look: an animated web page
 │   │   ├── render.py         Turns the page into an .mp4
 │   │   └── make.py           Puts those steps together
@@ -150,7 +152,7 @@ dailyTLDR/
 ├── evals/
 │   ├── ask_eval.py           Measures how often /ask finds the right article
 │   └── ask_questions.json    ✏️ The test questions and the articles they should find
-├── tests/                    242 automated tests, run on every push
+├── tests/                    260 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -213,6 +215,6 @@ The token lives only in cron-job.org. Never put it in the code.
 - [x] Tell me more, smarter ranking, readable-outlet preference
 - [x] Greeting by name, open subscriptions, website
 - [x] `/ask`: questions answered from saved articles, with sources
-- [x] Sunday podcast and video (only sent to me for now)
+- [x] Sunday podcast and video, sent when asked for (only offered to me for now)
 - [ ] Podcast and video for every subscriber, and on the website
 - [ ] History in Upstash, token expiry reminder

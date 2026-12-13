@@ -108,8 +108,8 @@ def test_group_chats_are_ignored(db, telegram):
 
 def test_help_lists_the_commands(db, telegram):
     send(message("/help"), db)
-    for name, _ in bot.COMMANDS:
-        assert f"/{name}" in telegram.last_text
+    for name, _ in bot.COMMANDS + bot.MORE_COMMANDS:
+        assert name == "help" or f"/{name} - " in telegram.last_text
 
 
 def test_unknown_commands_show_help(db, telegram):

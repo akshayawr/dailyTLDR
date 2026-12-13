@@ -23,18 +23,20 @@ HEADLINE_LENGTH = 62
 PLAIN_HEADLINE_LENGTH = 95  # there's more room for it, as plain scenes have no facts
 FIGURE_LENGTH = 10
 LABEL_LENGTH = 50
+PHOTO_SEARCH_LENGTH = 60
 FACTS_PER_STORY = 2
 SCENE_LEADS_BY = 0.35  # seconds a scene starts before its first word
 
 INSTRUCTIONS = """You plan the on-screen text for a short news video. You get numbered news stories and the script the host reads.
 
 Reply with only a JSON list, with one object per story:
-{"story": 1, "topic": "Cybersecurity", "headline": "...", "icon": "...", "serious": false, "facts": [{"figure": "340,000", "label": "diners' data accessed", "cue": "340,000 diners"}, {"figure": "", "label": "Scam messages already sent", "cue": "scam messages"}]}
+{"story": 1, "topic": "Cybersecurity", "headline": "...", "icon": "...", "serious": false, "photo": "...", "facts": [{"figure": "340,000", "label": "diners' data accessed", "cue": "340,000 diners"}, {"figure": "", "label": "Scam messages already sent", "cue": "scam messages"}]}
 
 - topic: one or two words.
 - headline: at most 8 words and 55 characters, in plain English, like a newspaper's. Keep "allegedly" or "possible" if the story does.
 - icon: the best fit from this list ("rocket" is only for space news, never for attacks): ICON_LIST
 - serious: true if the story involves deaths, violence, crime victims or disasters.
+- photo: 1 to 4 words to search a photo library for, naming a real place, building, company, object or public event in the story, like "Changi Airport Terminal 3" or "HDB flats". Use "" if the story is serious, is about a person or company accused of or investigated for wrongdoing, or has nothing that's clear to picture.
 - facts: exactly two, in the order the script says them. They must add something the headline doesn't already say.
   - figure: a number, copied exactly from the script ("340,000", "2.6 million"), or "" if the fact has no number. Prefer facts with a number, but not dates or years.
   - label: at most 6 words and 38 characters. With a figure, it continues it. Without one, it stands on its own.
@@ -80,7 +82,10 @@ def checked_scene(plan, story, script_text):
         # The rocket is for space news. The AI once picked it for a deadly strike, where it looked far too cheerful.
         if icon not in ICONS or (serious and icon == "rocket"):
             icon = "newspaper"
-        return {"topic": topic, "headline": headline, "icon": icon, "serious": serious, "facts": facts}
+        # No photos for sad news: the wrong one would be hurtful, and even the right one might be.
+        photo = "" if serious else str(plan.get("photo") or "").strip()[:PHOTO_SEARCH_LENGTH]
+        return {"topic": topic, "headline": headline, "icon": icon, "serious": serious, "facts": facts,
+                "photo_search": photo}
     except (KeyError, TypeError, AttributeError):
         return plain_scene(story)
 

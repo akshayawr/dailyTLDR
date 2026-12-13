@@ -10,7 +10,8 @@ What it does:
   3. Asks each subscriber what they remember about yesterday's biggest story.
   On Sundays, it also adds a recap of the week, their takeaways and reading list.
   4. Saves the day's articles to Supabase with their embeddings, for /ask.
-  5. On Sundays, starts the podcast and video (see jobs/podcast.py).
+  5. On Sundays, starts making the podcast and video (see jobs/podcast.py). The brief has
+     buttons to ask for them.
   If anything goes wrong, it sends the owner (you) an alert.
 
 Run it yourself, from the project folder (the one with README.md):
@@ -29,6 +30,7 @@ from tldr.news.ask import save_new_articles
 from tldr.services import articles_db, storage
 from tldr.news.brief import ACTION_ROW, all_headlines, fetch_shared_brief, format_brief, personalise
 from tldr.services.history import add_today, load_history, recently_sent_titles, save_history
+from tldr.bot import episodes
 from tldr.bot.reading_list import reminder_section
 from tldr.news.recap import week_in_review_section
 from tldr.news.threads import update_stories
@@ -95,12 +97,19 @@ def personal_brief(db, chat_id, today, history, shared, candidates, skip_titles,
         extra_sections.append(week_in_review_section(history, today))
         extra_sections.append(journal_section(takeaways, today))
         extra_sections.append(reminder_section(saved))
+    # Only on GitHub, because that's where the podcast gets made.
+    offer_episode = bool(include_recap and db and os.environ.get("GITHUB_OUTPUT")
+                         and episodes.is_offered_to(chat_id, os.environ.get("TELEGRAM_CHAT_ID")))
+    if offer_episode:
+        extra_sections.append(episodes.OFFER_TEXT)
     extra_sections.append(streak_line(takeaways, today))
 
     # Without the database, the buttons just open the articles.
     text, buttons = format_brief(today, headlines, extra_sections, tell_me_more=bool(db), name=name)
     if db:
         buttons.append(ACTION_ROW)
+    if offer_episode:
+        buttons.append(episodes.button_row(today.isoformat()))
     return text, buttons, headlines
 
 

@@ -83,30 +83,32 @@ def send_message(bot_token, chat_id, text, buttons=None):
     return call(bot_token, "sendMessage", message)
 
 
-def send_audio(bot_token, chat_id, audio, caption, title):
+def send_audio(bot_token, chat_id, audio, caption, title, silent=False):
     """
     Send a sound that plays right in the chat. `audio` is the bytes of an .mp3
-    file, or the "file_id" from an earlier send_audio(), so the same file doesn't
-    have to be uploaded again for every person. Returns its file_id.
+    file, or the "file_id" of one Telegram already has, so the same file doesn't have
+    to be uploaded again for every person. `silent` means no notification sound.
+    Returns the sent message, which has the file_id in ["audio"]["file_id"].
     """
     message = {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML",
-               "title": title, "performer": "TLDR Daily"}
+               "title": title, "performer": "TLDR Daily", "disable_notification": silent}
     if isinstance(audio, str):
-        result = call(bot_token, "sendAudio", {**message, "audio": audio})
-    else:
-        result = call(bot_token, "sendAudio", message, files={"audio": (f"{title}.mp3", audio, "audio/mpeg")})
-    return result["audio"]["file_id"]
+        return call(bot_token, "sendAudio", {**message, "audio": audio})
+    return call(bot_token, "sendAudio", message, files={"audio": (f"{title}.mp3", audio, "audio/mpeg")})
 
 
-def send_video(bot_token, chat_id, video, caption, seconds, width, height):
+def send_video(bot_token, chat_id, video, caption, seconds, width, height, silent=False):
     """Like send_audio(), for an .mp4 file (up to 50 MB)."""
     message = {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML",
-               "duration": round(seconds), "width": width, "height": height, "supports_streaming": True}
+               "duration": round(seconds), "width": width, "height": height, "supports_streaming": True,
+               "disable_notification": silent}
     if isinstance(video, str):
-        result = call(bot_token, "sendVideo", {**message, "video": video})
-    else:
-        result = call(bot_token, "sendVideo", message, files={"video": ("tldr-daily.mp4", video, "video/mp4")})
-    return result["video"]["file_id"]
+        return call(bot_token, "sendVideo", {**message, "video": video})
+    return call(bot_token, "sendVideo", message, files={"video": ("tldr-daily.mp4", video, "video/mp4")})
+
+
+def delete_message(bot_token, chat_id, message_id):
+    call(bot_token, "deleteMessage", {"chat_id": chat_id, "message_id": message_id})
 
 
 def send_typing(bot_token, chat_id):

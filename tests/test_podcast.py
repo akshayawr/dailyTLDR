@@ -8,12 +8,13 @@ import io
 import math
 import struct
 import wave
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
 from jobs import daily
 from jobs import podcast as job
+from tldr.bot import commands, episodes
 from tldr.news import podcast
 from tldr.services import gemini, storage, telegram_api
 from tldr.services.gemini import GeminiError
@@ -169,61 +170,165 @@ def test_caption_links_every_story_and_fits_telegrams_limit():
     assert len(visible) <= 1024  # Telegram's limit for the text under a sound
 
 
+def test_photo_credits_are_linked_if_they_fit():
+    photo = {"credit": "Ann <b>, CC BY 4.0", "page": "https://commons.example/a"}
+    assert podcast.with_credits("hi", []) == "hi"
+    assert '<a href="https://commons.example/a">Ann &lt;b&gt;, CC BY 4.0</a>' in podcast.with_credits("hi", [photo])
+    full = podcast.with_credits("x" * 900, [photo] * 6)
+    assert 0 < full.count("<a ") < 6 and len(telegram_api.re.sub(r"<[^>]+>", "", full)) <= 1024 + 6 * 6
+    assert podcast.with_credits("x" * 1020, [photo]) == "x" * 1020
+
+
 # --- Sending --------------------------------------------------------------------------------
 
-EPISODE = {"mp3": b"mp3", "caption": "c", "script": "s", "seconds": 120}
+EPISODE = {"mp3": b"mp3", "caption": "🎧 c", "script": "s", "seconds": 120}
+DAY = SUNDAY.isoformat()
+
+
+class FixedTime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 12, 13, 10, 5, tzinfo=tz)
 
 
 @pytest.fixture
-def sent(monkeypatch):
-    """Runs jobs/podcast.py with fakes. Records (what, chat, file) for everything sent."""
-    sent = []
+def db(monkeypatch):
     db = FakeRedis()
-    for chat_id in ("111", "222", "333"):
-        storage.subscribe(db, chat_id)
     monkeypatch.setattr(storage, "connect", lambda: db)
-    monkeypatch.setattr(job, "send_audio", lambda token, chat, file, *rest: sent.append(("audio", chat, file)) or "audio-id")
-    monkeypatch.setattr(job, "send_video", lambda token, chat, file, *rest: sent.append(("video", chat, file)) or "video-id")
-    monkeypatch.setattr(job, "send_message", lambda token, chat, text: sent.append(("alert", chat, text)))
+    return db
+
+
+@pytest.fixture
+def sent(monkeypatch, db):
+    """Runs the job and the buttons with fakes. Records (what, chat, file) for everything sent."""
+    sent = []
+
+    def fake_send(kind):
+        def send(token, chat, file, *rest):
+            sent.append((kind, str(chat), file))
+            return {"message_id": len(sent), kind: {"file_id": f"{kind}-id"}}
+        return send
+    monkeypatch.setattr(episodes, "send_audio", fake_send("audio"))
+    monkeypatch.setattr(episodes, "send_video", fake_send("video"))
+    monkeypatch.setattr(job, "delete_message", lambda token, chat, message_id: sent.append(("delete", chat, message_id)))
+    monkeypatch.setattr(job, "send_message", lambda token, chat, text: sent.append(("message", str(chat), text)))
     monkeypatch.setattr(job, "PAUSE_BETWEEN_SUBSCRIBERS", 0)
+    monkeypatch.setattr(job, "datetime", FixedTime)
     monkeypatch.setattr(job, "make_episode", lambda *args: EPISODE)
-    monkeypatch.setattr(job, "make_video", lambda episode, today, file: file.write_bytes(b"mp4") and 121.0)
+    monkeypatch.setattr(job, "make_video", lambda episode, today, file: (file.write_bytes(b"mp4") and 121.0, []))
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "111")
+    monkeypatch.setenv("SUNDAY_RUN", "1")
     monkeypatch.delenv("DRY_RUN", raising=False)
-    monkeypatch.delenv("SUNDAY_RUN", raising=False)
     return sent
 
 
-def test_only_the_owner_gets_it_at_first(monkeypatch, sent):
-    assert job.SEND_TO_EVERYONE is False
-    monkeypatch.setenv("SUNDAY_RUN", "1")
+UPLOADS = [("audio", "111", b"mp3"), ("delete", "111", 1), ("video", "111", b"mp4"), ("delete", "111", 3)]
+
+
+def tap(db, chat_id, kind, today=SUNDAY):
+    return episodes.tapped(db, "t", chat_id, kind, DAY, today)
+
+
+def test_nobody_gets_an_episode_they_didnt_ask_for(sent):
     job.main()
-    assert sent == [("audio", "111", b"mp3"), ("video", "111", b"mp4")]
+    assert sent == UPLOADS  # uploaded, then deleted from the chat
 
 
-def test_sending_to_everyone_uploads_each_file_once(monkeypatch, sent):
-    monkeypatch.setattr(job, "SEND_TO_EVERYONE", True)
-    monkeypatch.setenv("SUNDAY_RUN", "1")
+def test_a_tap_after_its_ready_sends_it_right_away(db, sent):
     job.main()
-    assert sent == [("audio", "111", b"mp3"), ("audio", "222", "audio-id"), ("audio", "333", "audio-id"),
-                    ("video", "111", b"mp4"), ("video", "222", "video-id"), ("video", "333", "video-id")]
+    sent.clear()
+    assert tap(db, 222, "video") is None
+    assert tap(db, 222, "video") is None  # asking again sends it again
+    assert sent == [("video", "222", "video-id")] * 2
 
 
-def test_running_it_by_hand_never_sends_to_everyone(monkeypatch, sent):
-    monkeypatch.setattr(job, "SEND_TO_EVERYONE", True)
+def test_a_tap_before_its_ready_is_remembered(db, sent):
+    assert "still being made" in tap(db, 222, "audio")
+    tap(db, 222, "audio")  # an impatient second tap doesn't send it twice
+    assert sent == []
     job.main()
-    assert {chat for _, chat, _ in sent} == {"111"}
+    assert [item for item in sent if item[1] == "222"] == [("audio", "222", "audio-id")]
 
 
-def test_if_the_video_fails_the_audio_was_already_sent(monkeypatch, sent):
+def test_the_video_has_its_own_links(db, sent):
+    job.main()
+    assert storage.load_episode(db, DAY, "video")["caption"] == "🎬 c"
+
+
+def test_one_person_who_cant_be_reached_doesnt_stop_the_rest(monkeypatch, db, sent):
+    for chat_id in (222, 333):
+        tap(db, chat_id, "audio")
+    working = episodes.send_audio
+    def send(token, chat, *rest):
+        if chat == "222":
+            raise RuntimeError("blocked")
+        return working(token, chat, *rest)
+    monkeypatch.setattr(episodes, "send_audio", send)
+    job.main()
+    assert ("audio", "333", "audio-id") in sent
+
+
+def test_running_it_by_hand_only_sends_it_to_the_owner(monkeypatch, db, sent):
+    monkeypatch.delenv("SUNDAY_RUN")
+    tap(db, 222, "audio")
+    job.main()
+    assert [item for item in sent if item[0] != "delete"] == [
+        ("audio", "111", b"mp3"), ("audio", "111", "audio-id"), ("video", "111", b"mp4"), ("video", "111", "video-id")]
+    assert storage.load_episode(db, DAY, "audio") is None
+
+
+def test_if_the_video_fails_the_audio_still_works(monkeypatch, db, sent):
     def broken(*args):
         raise RuntimeError("secret details")
     monkeypatch.setattr(job, "make_video", broken)
+    for chat_id in (111, 222):
+        tap(db, chat_id, "video")
     with pytest.raises(RuntimeError):
         job.main()
-    assert [what for what, _, _ in sent] == ["audio", "alert"]
-    assert "No video this week" in sent[1][2] and "secret" not in sent[1][2]
+    messages = [item for item in sent if item[0] == "message"]
+    assert [chat for _, chat, _ in messages] == ["111", "222"]  # an alert for the owner, a sorry for the other
+    assert "No video this week" in messages[0][2] and "secret" not in messages[0][2]
+    assert tap(db, 333, "video") == "Sorry, there's no video this week."
+    assert tap(db, 333, "audio") is None
+
+
+def test_no_stories_is_explained(monkeypatch, db, sent):
+    monkeypatch.setattr(job, "make_episode", lambda *args: None)
+    job.main()
+    assert tap(db, 222, "audio") == "Sorry, there's no podcast this week."
+
+
+def test_a_button_from_an_old_brief(db, sent):
+    assert "too old" in tap(db, 222, "audio", today=date(2026, 12, 25))
+    assert storage.who_wants_episode(db, DAY, "audio") == []
+
+
+def test_the_buttons_reach_the_bot(monkeypatch, db, sent):
+    job.main()
+    popups = []
+    monkeypatch.setattr(commands, "answer_button", lambda token, callback_id, text=None: popups.append(text))
+    for button in episodes.button_row(DAY):
+        commands.handle_button({"id": "1", "data": button["callback_data"], "message": {"chat": {"id": 222}}}, db, "t")
+    assert popups == [None, None]
+    assert sent[-2:] == [("audio", "222", "audio-id"), ("video", "222", "video-id")]
+
+
+def test_only_the_owners_sunday_brief_has_the_buttons(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "111")
+    monkeypatch.setenv("GITHUB_OUTPUT", "somewhere")
+    shared = {"singapore": [], "world": [], "failed": []}
+    def has_buttons(chat_id, sunday=True):
+        text, buttons, _ = daily.personal_brief(FakeRedis(), chat_id, SUNDAY, {}, shared, [], [], sunday)
+        offered = episodes.button_row(DAY) in buttons
+        assert offered == (episodes.OFFER_TEXT in text)
+        return offered
+    assert episodes.OFFER_TO_EVERYONE is False
+    assert has_buttons("111") and not has_buttons("222") and not has_buttons("111", sunday=False)
+    monkeypatch.setattr(episodes, "OFFER_TO_EVERYONE", True)
+    assert has_buttons("222")
+    monkeypatch.delenv("GITHUB_OUTPUT")  # on your own computer, no podcast gets made
+    assert not has_buttons("111")
 
 
 def test_sunday_brief_asks_github_for_the_podcast(monkeypatch, tmp_path):
@@ -250,7 +355,7 @@ def test_audio_is_uploaded_to_telegram_as_a_file(monkeypatch):
         return Reply()
     monkeypatch.setattr(telegram_api.requests, "post", post)
 
-    assert telegram_api.send_audio("t", "1", b"mp3", "hi", "Sunday recap") == "abc"
+    assert telegram_api.send_audio("t", "1", b"mp3", "hi", "Sunday recap")["audio"]["file_id"] == "abc"
     telegram_api.send_audio("t", "2", "abc", "hi", "Sunday recap")
 
     method, _, files, _ = uploads[0]

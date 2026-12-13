@@ -5,7 +5,8 @@ from datetime import date
 
 import pytest
 
-from tldr.video import render, scenes, timing
+from tldr.services import gemini
+from tldr.video import photos, render, scenes, timing
 
 STORY = {"title": "Data of 340,000 diners leaked", "link": "https://x", "covered_by": ["CNA"], "sent_on": date(2026, 12, 10)}
 TEXT = "Nine firms were hit, and about 340,000 diners had their data leaked."
@@ -92,6 +93,66 @@ def test_timeline_matches_the_voice():
     assert story["sources"] == ["Channel NewsAsia"]
     assert [fact["at"] for fact in story["facts"]] == [8, 2]  # when "340,000 diners" and "Nine firms" are said
     json.dumps(timeline)  # can be put in the page
+
+
+# --- Photos -----------------------------------------------------------------------------
+
+def commons_page(index, title, licence="CC BY 4.0", width=2000, height=1300, mime="image/jpeg"):
+    return {"index": index, "title": f"File:{title}.jpg", "imageinfo": [{
+        "width": width, "height": height, "mime": mime, "thumburl": f"https://c/{title}/500px-{title}.jpg",
+        "descriptionurl": f"https://c/{title}",
+        "extmetadata": {"LicenseShortName": {"value": licence}, "Artist": {"value": "<a href='x'>Ann</a>"}}}]}
+
+
+@pytest.fixture
+def commons(monkeypatch):
+    """A pretend Wikimedia Commons and AI. Set ["pages"] and ["choice"]; records what was downloaded."""
+    commons = {"pages": [commons_page(2, "Spider"), commons_page(1, "Flats")], "choice": "1", "downloads": []}
+
+    class Reply:
+        def __init__(self, url):
+            self.content = url.encode()
+        def json(self):
+            return {"query": {"pages": dict(enumerate(commons["pages"]))}}
+    monkeypatch.setattr(photos, "get", lambda url, **options: commons["downloads"].append(url) or Reply(url))
+    monkeypatch.setattr(photos.gemini, "generate", lambda *args, images: commons["choice"])
+    return commons
+
+
+def test_the_chosen_photo_is_credited(commons):
+    photo = photos.find_photo("HDB flats", "More flats")
+    assert photo["credit"] == "Ann, CC BY 4.0" and photo["page"] == "https://c/Flats"
+    assert commons["downloads"][-1] == "https://c/Flats/1280px-Flats.jpg"  # the larger size
+
+
+@pytest.mark.parametrize("choice", ["0", "9", "-1", "None of them", ""])
+def test_no_photo_if_none_is_good(commons, choice):
+    commons["choice"] = choice
+    assert photos.find_photo("Ang Mo Kio", "News") is None
+
+
+def test_only_free_photos_that_fit_are_considered(commons):
+    commons["pages"] = [commons_page(1, "a", licence="Fair use"), commons_page(2, "b", width=900, height=600),
+                        commons_page(3, "c", height=3000), commons_page(4, "d", mime="image/png"),
+                        commons_page(5, "e", licence="CC BY-SA 4.0"), commons_page(6, "f", licence="CC BY-NC 4.0")]
+    assert [photo["title"] for photo in photos.search("x", 500)] == ["e"]
+
+
+@pytest.mark.parametrize("error", [gemini.GeminiError(429, "busy"), photos.requests.ConnectionError()])
+def test_a_problem_just_means_no_photo(monkeypatch, commons, error):
+    def broken(*args, **options):
+        raise error
+    monkeypatch.setattr(photos.gemini, "generate", broken)
+    assert photos.find_photo("HDB flats", "News") is None
+
+
+def test_sad_stories_never_get_a_photo():
+    plan = {**PLAN, "photo": "Komala's"}
+    assert scenes.checked_scene(plan, STORY, TEXT)["photo_search"] == "Komala's"
+    assert scenes.checked_scene({**plan, "serious": True}, STORY, TEXT)["photo_search"] == ""
+    plain = {1: scenes.plain_scene(STORY)}
+    photos.add_photos(plain)
+    assert "photo" not in plain[1]
 
 
 # --- Drawing ----------------------------------------------------------------------------

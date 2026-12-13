@@ -45,6 +45,14 @@
   .icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .icon svg * { stroke-dasharray: 1; animation: draw 1s ease-in-out var(--at) both; }
 
+  /* A photo, for stories that have one. The sun becomes a little badge on its corner. */
+  .photo { position: absolute; left: 80px; top: 196px; width: 920px; height: 450px; border-radius: 44px; overflow: hidden; border: 8px solid var(--cream);
+    box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.6); background: var(--navy-2); animation: rise 0.8s var(--smooth) var(--at) both; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; animation: drift 25s linear var(--at) both; }
+  .photo span { position: absolute; left: 18px; bottom: 16px; max-width: 690px; padding: 7px 18px; border-radius: 99px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: 23px; font-weight: 600; color: #fff; background: rgba(14, 18, 40, 0.75); }
+  .rays, .halo { filter: opacity(calc(1 - var(--badge, 0))); }
+
   /* Top: one bar per story, like Instagram stories. */
   .bars { position: absolute; top: 84px; left: 70px; right: 70px; display: flex; gap: 12px; }
   .bar { flex: 1; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
@@ -68,7 +76,7 @@
   .fact b { font-size: 84px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
   .fact span { font-size: 38px; line-height: 1.2; font-weight: 600; color: var(--muted); text-align: left; text-wrap: balance; }
   .fact.words span { font-size: 46px; font-weight: 700; color: var(--ink); text-align: center; }
-  .source { position: absolute; top: 1392px; left: 0; right: 0; text-align: center; font-size: 31px; font-weight: 600; color: #d5d9ea; }
+  .source { position: absolute; bottom: 116px; left: 0; right: 0; text-align: center; font-size: 31px; font-weight: 600; color: #d5d9ea; }
   .source span { display: inline-block; animation: fade 0.8s ease-out var(--at) both; }
 
   .intro, .outro { top: 300px; }
@@ -93,6 +101,7 @@
   @keyframes pop { from { opacity: 0; transform: scale(0.5); } }
   @keyframes leave { to { opacity: 0; transform: translateY(-70px); } }
   @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.16); } }
   @keyframes turn { to { transform: rotate(360deg); } }
   @keyframes breathe { 50% { transform: scale(1.07); } }
   @keyframes twinkle { 50% { opacity: 0.15; } }
@@ -101,6 +110,7 @@
 </head>
 <body>
 <div class="fill dawn"></div><div class="fill glow"></div><div class="fill" id="sky"></div>
+<div id="photos"></div>
 <div class="sun-place" id="sun">
   <div class="sunny"><div class="rays"></div><div class="halo"></div><div class="disc"></div></div>
   <div class="moon"></div>
@@ -156,6 +166,12 @@ for (const scene of scenes) {
     icon.innerHTML = `<svg viewBox="0 0 24 24">${scene.icon}</svg>`;  // from our own icons.json
     icon.querySelectorAll("svg *").forEach(shape => shape.setAttribute("pathLength", 1));
     scene.parts.push(source, icon);
+    if (scene.photo) {
+      const photo = make($("photos"), "div", "photo", undefined, at + 0.1);
+      make(photo, "img", "", undefined, at).src = scene.photo.data;
+      make(photo, "span", "", "File photo: " + scene.photo.credit);
+      scene.parts.push(photo);
+    }
     const star = make($("sky"), "div", "shooting");
     star.style.cssText = `left:${700 + random() * 300}px;top:${220 + random() * 200}px;animation-delay:${at + 0.2}s`;
     make(make($("bars"), "div", "bar"), "i");
@@ -178,8 +194,9 @@ const between = (value, from, to) => Math.min(1, Math.max(0, (value - from) / (t
 const ease = x => 1 - Math.pow(1 - x, 3);
 const mix = (a, b, x) => a + (b - a) * x;
 
-// Where the sun is in each kind of scene: how far down, and how big.
-const SUN = { hidden: [2150, 1.2], intro: [1130, 1.35], story: [440, 0.94], outro: [1130, 1.6] };
+// Where the sun is in each kind of scene: how far down, how big, and how far to the right.
+const SUN = { hidden: [2150, 1.2, 0], intro: [1130, 1.35, 0], story: [440, 0.94, 0], photo: [626, 0.42, 384], outro: [1130, 1.6, 0] };
+const sunIn = scene => scene ? SUN[scene.photo ? "photo" : scene.kind] : SUN.hidden;
 
 // Show the video exactly as it is at `time`, in seconds.
 function seek(time) {
@@ -188,11 +205,12 @@ function seek(time) {
   scenes.forEach((other, n) => other.parts.forEach(part => part.style.visibility = n === index ? "visible" : "hidden"));
 
   const moved = ease(between(time, scene.start, scene.start + (index ? 1 : 2.4)));
-  const from = SUN[before ? before.kind : "hidden"], to = SUN[scene.kind];
+  const from = sunIn(before), to = sunIn(scene);
   // A little hop between stories, so the sun feels alive. Not into serious ones.
   const hop = before && before.kind === scene.kind && !scene.serious ? Math.sin(Math.PI * between(time, scene.start, scene.start + 0.5)) * 0.09 : 0;
-  $("sun").style.transform = `translateY(${mix(from[0], to[0], moved) + Math.sin(time * 0.9) * 8}px) scale(${mix(from[1], to[1], moved) + hop})`;
+  $("sun").style.transform = `translateX(${mix(from[2], to[2], moved)}px) translateY(${mix(from[0], to[0], moved) + Math.sin(time * 0.9) * (scene.photo ? 3 : 8)}px) scale(${mix(from[1], to[1], moved) + hop})`;
   $("sun").style.setProperty("--serious", mix(before?.serious ? 1 : 0, scene.serious ? 1 : 0, moved));
+  $("sun").style.setProperty("--badge", mix(before?.photo ? 1 : 0, scene.photo ? 1 : 0, moved));
   document.body.style.setProperty("--progress", time / seconds);
 
   stories.forEach((story, n) => bars[n].style.transform = `scaleX(${between(time, story.start, story.end)})`);

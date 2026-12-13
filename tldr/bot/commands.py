@@ -14,7 +14,7 @@ The kinds of things that can happen:
 from datetime import datetime, timedelta, timezone
 from html import escape
 
-from tldr.bot import reading_list
+from tldr.bot import episodes, reading_list
 from tldr.bot.admin import admin_message
 from tldr.services import storage
 from tldr.news.article import fetch_paragraphs
@@ -46,23 +46,26 @@ ASKS_PER_DAY = 5  # per person, so a few people can't use up the free Gemini quo
 BRIEF_TIME = "10 AM"
 CHECKIN_TIME = "9 PM"
 
-# The bot's commands. jobs/setup_webhook.py sends this list to Telegram, so it
-# appears in the chat's Menu button.
+# The commands in the chat's Menu button (jobs/setup_webhook.py sends this list to
+# Telegram). It's short on purpose: the rest are in MORE_COMMANDS.
 COMMANDS = [
     ("today", "Get today's brief"),
     ("ask", "Ask about the news, e.g. /ask why are fares rising?"),
+    ("saved", "Your reading list"),
+    ("journal", "Your recent takeaways"),
+    ("follow", "Follow a topic, e.g. /follow Fed"),
+    ("help", "What this bot does, and more commands"),
+]
+
+# These work too, but are only listed in /help.
+MORE_COMMANDS = [
     ("sg", "Latest Singapore headlines"),
     ("world", "Latest world headlines"),
-    ("streak", "See your streak"),
-    ("journal", "Your recent takeaways"),
     ("light", "Lighter reads for a heavy day"),
-    ("saved", "Your reading list"),
-    ("stats", "Your reading stats"),
-    ("follow", "Follow a topic, e.g. /follow Fed"),
+    ("stats", "Your streak and reading stats"),
     ("unfollow", "Stop following a topic"),
     ("name", "Change what I call you"),
     ("stop", "Unsubscribe and delete your data"),
-    ("help", "What this bot does"),
 ]
 
 # Only shown in the owner's (your) menu. See jobs/setup_webhook.py.
@@ -86,7 +89,9 @@ HELP_TEXT = (
     "📌 Follow topics with /follow, and I'll flag every story about them.\n"
     "❓ /ask a question about the news, and I'll answer from articles I've saved, with sources.\n"
     "🧵 Tap <b>Follow this story</b> under Tell me more, and I'll flag new developments on it.\n\n"
-    + "\n".join(f"/{name} - {description}" for name, description in COMMANDS)
+    + "\n".join(f"/{name} - {description}" for name, description in COMMANDS[:-1])
+    + "\n\n<b>More commands</b>\n"
+    + "\n".join(f"/{name} - {description}" for name, description in MORE_COMMANDS)
 )
 
 
@@ -440,6 +445,7 @@ def handle_button(callback, db, bot_token):
         "done:7"          - tick story number 7 off your reading list
         "story:2026-12-08:world:1" - follow (or stop following) that story
         "unstory:0"       - stop following the 1st story in your /follow list
+        "episode:audio:2026-12-13" - send me that Sunday's podcast (or "video")
     """
     chat_id = callback["message"]["chat"]["id"]
     data = callback.get("data", "")
@@ -476,6 +482,10 @@ def handle_button(callback, db, bot_token):
             answer_button(bot_token, callback["id"], "Stopped following that story")
         else:
             answer_button(bot_token, callback["id"], "That list is out of date. Send /follow to see it again.")
+    elif data.startswith("episode:"):
+        _, kind, day = data.split(":")
+        answer_button(bot_token, callback["id"],
+                      episodes.tapped(db, bot_token, chat_id, kind, day, today_in_singapore()))
     elif data.startswith("done:"):
         saved = storage.load_saved(db, chat_id)
         storage.save_saved(db, chat_id, reading_list.remove_story(saved, int(data.split(":")[1])))

@@ -19,7 +19,7 @@ import io
 import re
 import subprocess
 import wave
-from html import escape
+from html import escape, unescape
 
 import requests
 
@@ -30,6 +30,7 @@ from tldr.video.timing import compare, listen
 STORIES_IN_PODCAST = 6
 WRITING_TRIES = 4
 SPEAKING_TRIES = 3
+CAPTION_LIMIT = 1024  # Telegram's limit for the text under a sound or video
 
 # The bigger free models write and speak better, but are sometimes too busy to answer.
 # So each job has a list: if the first one fails, the next one is tried.
@@ -241,6 +242,17 @@ def format_caption(stories, today, seconds):
                      f'({escape(", ".join(story["covered_by"]), quote=False)})')
     lines += ["", "<i>Written and read by AI from these articles, so check the links if something matters to you.</i>"]
     return "\n".join(lines)
+
+
+def with_credits(caption, photos):
+    """The video's caption: also links to its photos. Their credits are on screen too, so any that don't fit are left out."""
+    added = "\n\n📷 Photos from Wikimedia Commons:"
+    for n, photo in enumerate(photos):
+        link = f'{"," if n else ""} <a href="{escape(photo["page"], quote=True)}">{escape(photo["credit"], quote=False)}</a>'
+        if len(unescape(re.sub(r"<[^>]+>", "", caption + added + link))) > CAPTION_LIMIT:
+            break
+        added += link
+    return caption + added if "<a" in added else caption
 
 
 def make_episode(history, today, fetch_paragraphs):

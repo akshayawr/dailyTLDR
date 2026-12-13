@@ -72,16 +72,18 @@ def embed(texts, for_question=False):
     return embeddings
 
 
-def generate(instructions, prompt, max_tokens=2048, model=None, timeout=45):
+def generate(instructions, prompt, max_tokens=2048, model=None, timeout=45, images=()):
     """
     Ask the model to write something. `instructions` are the rules it must
     follow (the "system instruction"); `prompt` is the actual request.
     Returns the text, or "" if the model gave no answer. `max_tokens` limits its
     length: 100 tokens is about 75 words. `model` is ANSWER_MODEL unless you choose another.
+    `images` are .jpg files (as bytes) for it to look at.
     """
+    pictures = [{"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(image).decode()}} for image in images]
     body = {
         "systemInstruction": {"parts": [{"text": instructions}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "contents": [{"role": "user", "parts": pictures + [{"text": prompt}]}],
         # Room for the model's "thinking" as well as a short answer.
         "generationConfig": {"maxOutputTokens": max_tokens},
     }

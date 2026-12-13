@@ -45,6 +45,7 @@ def open_page(playwright, page_file):
     page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
     page.goto(Path(page_file).as_uri())
     page.evaluate("document.fonts.ready.then(() => true)")
+    page.evaluate("Promise.all([...document.images].map(image => image.decode().catch(() => {}))).then(() => true)")
     return browser, page
 
 
@@ -60,6 +61,8 @@ def render_part(page_file, first, last, output):
                              "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
                              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
                              "-c:v", "libx264", "-preset", "medium", "-crf", "21",
+                             # Moving photos make big files, so cap the size: 2.5 minutes stays under Telegram's 50 MB.
+                             "-maxrate", "2200k", "-bufsize", "4400k",
                              "-threads", "1", output], stdin=subprocess.PIPE)
         for frame in range(first, last):
             page.evaluate("time => seek(time)", frame / FRAMES_PER_SECOND)
