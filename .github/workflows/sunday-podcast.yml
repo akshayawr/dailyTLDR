@@ -2,12 +2,18 @@
 #
 # On Sundays, the Daily Brief workflow starts this after the brief has gone out.
 # You can also run it by hand: Actions > Sunday Podcast > Run workflow.
-# When run by hand it's only ever sent to you, so it's safe for testing.
+# When run by hand it's only ever sent to you, so it's safe for testing. Tick the
+# box if you also want it on the website.
 
 name: Sunday Podcast
 
 on:
   workflow_dispatch:
+    inputs:
+      website:
+        description: "Also put it on the website, replacing the episode there"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       sunday_run:
@@ -56,5 +62,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # Where the website's copy is kept.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          WEBSITE: ${{ inputs.website && '1' || '' }}
           # Empty when run by hand: then it's only sent to you.
           SUNDAY_RUN: ${{ inputs.sunday_run && '1' || '' }}

@@ -9,8 +9,8 @@ before it's ready. Then we note who wants it, and the job sends it when it's don
 from tldr.services import storage
 from tldr.services.telegram_api import send_audio, send_video
 
-# False: only you (the owner) get the buttons. Change it to True to offer them to every subscriber.
-OFFER_TO_EVERYONE = False
+# True: every subscriber gets the buttons. Change it to False to offer them only to you (the owner).
+OFFER_TO_EVERYONE = True
 
 NAMES = {"audio": "podcast", "video": "video"}
 

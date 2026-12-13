@@ -22,6 +22,7 @@ The keys we use:
     last_ask:<chat>         your last /ask question and its answer, so you can follow up (kept for 1 hour)
     active:2026-12-08       everyone who used the bot that day (kept for 8 days, for /admin)
     episode:2026-12-13:audio   that Sunday's podcast (or :video), for its button (kept for 8 days)
+    website_episode         the episode on the website (kept until the next one replaces it)
     wanted:2026-12-13:audio    who tapped Listen (or :video, Watch) before it was ready (kept for 1 day)
     events                  a log of joins and leaves, newest first (for /admin)
 
@@ -249,6 +250,15 @@ def claim_episode(db, chat_id, day, kind):
     still on it, so if two programs try at the same moment, only one sends it.
     """
     return bool(db.srem(f"wanted:{day}:{kind}", str(chat_id)))
+
+
+def save_website_episode(db, episode):
+    """Its links, date and stories. See put_on_website() in jobs/podcast.py."""
+    _save(db, "website_episode", episode)
+
+
+def load_website_episode(db):
+    return _load(db, "website_episode")
 
 
 # --- Your last /ask question, so a follow-up like "why?" makes sense ---------------

@@ -2,7 +2,8 @@
 The Sunday podcast and video: makes this week's episode, for people who ask for it.
 
 On Sundays, GitHub Actions runs this after the brief. You can also run it yourself:
-  - On GitHub: Actions > Sunday Podcast > Run workflow. Sends it only to you.
+  - On GitHub: Actions > Sunday Podcast > Run workflow. Sends it only to you. Tick
+    the box to put it on the website too.
   - Preview (saves podcast.mp3 and podcast.mp4 here, sends nothing):
         DRY_RUN=1 python -m jobs.podcast
     For the video, first run this once:  python -m playwright install chromium
@@ -10,6 +11,8 @@ On Sundays, GitHub Actions runs this after the brief. You can also run it yourse
 The Sunday brief has 🎧 Listen and 🎬 Watch buttons (see tldr/bot/episodes.py), and
 only people who tap them get anything. The audio is ready first, then the video,
 which takes a few minutes to draw. If the video fails, there's still the audio.
+
+Once both are done they go on the website, replacing last week's.
 
 How they're made is in tldr/news/podcast.py and tldr/video/.
 """
@@ -24,11 +27,11 @@ from jobs.daily import run_link
 from tldr.bot.episodes import NAMES, send_episode
 from tldr.news.article import fetch_paragraphs
 from tldr.news.podcast import make_episode, with_credits
-from tldr.services import storage
+from tldr.services import articles_db, files, storage
 from tldr.services.history import load_history
 from tldr.services.telegram_api import delete_message, send_message
 from tldr.video.make import make_video
-from tldr.video.render import HEIGHT, WIDTH
+from tldr.video.render import HEIGHT, WIDTH, web_version
 
 SINGAPORE_TIME = timezone(timedelta(hours=8))  # UTC+8
 HISTORY_FILE = "data/sent_history.json"
@@ -79,11 +82,35 @@ def give_up(db, bot_token, owner, day, kinds):
 
 
 def video_item(episode, today):
+    """The video, ready to send, and the photos in it."""
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "video.mp4"
         seconds, photos = make_video(episode, today, file)
         return {"file": file.read_bytes(), "caption": with_credits(episode["caption"].replace("🎧", "🎬", 1), photos),
-                "seconds": seconds, "width": WIDTH, "height": HEIGHT}
+                "seconds": seconds, "width": WIDTH, "height": HEIGHT}, photos
+
+
+def put_on_website(db, episode, video, photos, now):
+    """Upload the episode, and make it the one the website shows (see episode_section() in tldr/website.py)."""
+    supabase = articles_db.connect()
+    if not (db and supabase):
+        print("No database or Supabase keys - not putting the episode on the website.")
+        return
+    version = f"{now:%Y-%m-%d-%H%M}"  # new names every time, so nobody's browser shows an old copy
+    small, cover = web_version(video)
+    files.make_bucket(supabase)
+    before = storage.load_website_episode(db)
+    storage.save_website_episode(db, {
+        "version": version, "day": now.date().isoformat(), "seconds": episode["seconds"],
+        "audio": files.save_file(supabase, f"{version}.mp3", episode["mp3"], "audio/mpeg"),
+        "video": files.save_file(supabase, f"{version}.mp4", small, "video/mp4"),
+        "cover": files.save_file(supabase, f"{version}.jpg", cover, "image/jpeg"),
+        "stories": [{key: story[key] for key in ("title", "link", "covered_by")} for story in episode["stories"]],
+        "photos": [{"credit": photo["credit"], "page": photo["page"]} for photo in photos],
+    })
+    # Keep the one before too, because someone might be watching it right now.
+    files.delete_files_except(supabase, [version] + ([before["version"]] if before else []))
+    print("The episode is on the website.")
 
 
 def preview(history, today):
@@ -99,7 +126,8 @@ def preview(history, today):
 
 
 def main():
-    today = datetime.now(SINGAPORE_TIME).date()
+    now = datetime.now(SINGAPORE_TIME)
+    today = now.date()
     history = load_history(HISTORY_FILE)
     if os.environ.get("DRY_RUN"):
         preview(history, today)
@@ -117,19 +145,29 @@ def main():
                 "file": episode["mp3"], "caption": episode["caption"],
                 "title": f"Sunday recap, {today.day} {today:%b %Y}"})
             to_make.remove("audio")
-            publish(db, bot_token, owner, day, "video", video_item(episode, today))
+            video, photos = video_item(episode, today)
+            publish(db, bot_token, owner, day, "video", video)
             to_make.remove("video")
             print("The podcast and video are ready.")
         else:
             print("No stories this week - no podcast.")
             if db:
                 give_up(db, bot_token, owner, day, to_make)
+            return
     except Exception as error:
         # Only the error's type: its full text could contain the bot token.
         send_message(bot_token, owner, f"⚠️ <b>No {NAMES[to_make[0]]} this week</b> ({type(error).__name__}).{run_link()}")
         if db:
             give_up(db, bot_token, owner, day, to_make)
         raise  # so the run shows up red on GitHub
+
+    if db or os.environ.get("WEBSITE"):
+        try:
+            put_on_website(storage.connect(), episode, video["file"], photos, now)
+        except Exception as error:
+            send_message(bot_token, owner, f"⚠️ <b>The episode isn't on the website</b> ({type(error).__name__}). "
+                                           f"It still shows the one before.{run_link()}")
+            raise
 
 
 if __name__ == "__main__":

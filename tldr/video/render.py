@@ -17,6 +17,7 @@ from pathlib import Path
 PAGE = Path(__file__).with_name("page.html")
 WIDTH, HEIGHT = 1080, 1920
 FRAMES_PER_SECOND = 25
+COVER_AT = 3  # seconds into the video: the title, once the sun has risen
 
 
 class RenderError(Exception):
@@ -72,6 +73,21 @@ def render_part(page_file, first, last, output):
             raise RenderError("ffmpeg couldn't make part of the video")
         browser.close()
     return output
+
+
+def web_version(video):
+    """A smaller copy of a finished video for the website, and its cover picture (a .jpg). All as bytes."""
+    with tempfile.TemporaryDirectory() as folder:
+        original, small, cover = (Path(folder) / name for name in ("original.mp4", "small.mp4", "cover.jpg"))
+        original.write_bytes(video)
+        for arguments in (
+            ["-i", original, "-vf", "scale=720:-2", "-c:v", "libx264", "-preset", "slow", "-crf", "27",
+             "-maxrate", "900k", "-bufsize", "1800k", "-c:a", "copy", "-movflags", "+faststart", small],
+            ["-ss", COVER_AT, "-i", original, "-frames:v", "1", "-vf", "scale=720:-2", "-q:v", "4", cover],
+        ):
+            if run_ffmpeg(arguments).wait() != 0:
+                raise RenderError("ffmpeg couldn't make the website's version")
+        return small.read_bytes(), cover.read_bytes()
 
 
 def render_video(timeline, mp3, output, workers=None):

@@ -3,6 +3,7 @@
 import re
 from datetime import date
 
+from tldr.bot import episodes
 from tldr.services import storage
 from tests.fakes import FakeRedis
 from tldr.website import TAG_COLOURS, build_page
@@ -72,3 +73,26 @@ def test_tag_colours_arent_used_to_style_anything_else():
     for colour in [*TAG_COLOURS.values(), "sand"]:
         assert f".chip.{colour} " in page
         assert not re.search(rf"(?<!\.chip)\.{colour}(?![\w-])", page), colour
+
+
+EPISODE = {"version": "v", "day": "2026-12-06", "seconds": 126, "audio": "https://s/v.mp3", "video": "https://s/v.mp4",
+           "cover": "https://s/v.jpg", "photos": [{"credit": "Ann, CC BY 4.0", "page": "https://commons.example/a"}],
+           "stories": [{"title": "<b>Big</b> story", "link": "https://x?a=1&b=2", "covered_by": ["CNA"]}]}
+
+
+def test_shows_the_latest_sunday_episode():
+    db = FakeRedis()
+    assert 'id="sunday"' not in build_page(db, TODAY)  # none yet
+    storage.save_website_episode(db, EPISODE)
+    page = build_page(db, TODAY)
+    assert 'src="https://s/v.mp4"' in page and 'src="https://s/v.mp3"' in page and 'poster="https://s/v.jpg"' in page
+    assert "06 December 2026" in page and "about 2 minutes" in page and "Ann, CC BY 4.0" in page
+    assert "&lt;b&gt;Big&lt;/b&gt; story" in page and 'href="https://x?a=1&amp;b=2"' in page
+
+
+def test_only_mentions_the_telegram_version_if_everyone_can_get_it(monkeypatch):
+    db = FakeRedis()
+    storage.save_website_episode(db, EPISODE)
+    for offered in (False, True):
+        monkeypatch.setattr(episodes, "OFFER_TO_EVERYONE", offered)
+        assert ("Subscribers can ask" in build_page(db, TODAY)) == offered

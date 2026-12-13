@@ -56,7 +56,8 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **Voice:** Gemini reads it, then a speech-to-text model (**Whisper**) listens to the recording. If words are missing or extra, it's recorded again.
 - **Video:** a vertical, animated web page in the website's style, photographed 25 times a second by an invisible browser (**Playwright**) and joined with **ffmpeg**. The sun travels through the episode, facts pop up as they're said, and captions highlight each word, using the times Whisper heard them. Stories that aren't sad or about wrongdoing can get a photo from **Wikimedia Commons**: the AI looks at the search results and picks one that really fits, or none, and the photographer is credited. No outlets' photos, and no AI-generated footage.
 - If the best free model is too busy, a backup takes over. If something fails, the brief has already gone out, and only I get an alert.
-- For now only I get the buttons. Set `OFFER_TO_EVERYONE = True` in `tldr/bot/episodes.py` to offer them to all subscribers.
+- **On the website:** the latest episode plays there too, and stays until next week's is ready. The files are kept in Supabase Storage, and old ones are deleted.
+- Every subscriber gets the buttons. Set `OFFER_TO_EVERYONE = False` in `tldr/bot/episodes.py` to keep them to myself.
 
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
@@ -70,7 +71,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. `/admin` only works from the owner's account.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 260 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 266 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -137,6 +138,7 @@ dailyTLDR/
 │   │   ├── telegram_api.py   The Telegram Bot API
 │   │   ├── storage.py        The Upstash Redis database
 │   │   ├── articles_db.py    Supabase + pgvector: saved articles and their embeddings
+│   │   ├── files.py          Supabase Storage: the website's podcast and video
 │   │   ├── gemini.py         The Gemini API: embeddings, answers and the podcast's voice
 │   │   └── history.py        Recently sent headlines (JSON in the repo)
 │   ├── video/                The Sunday video
@@ -152,7 +154,7 @@ dailyTLDR/
 ├── evals/
 │   ├── ask_eval.py           Measures how often /ask finds the right article
 │   └── ask_questions.json    ✏️ The test questions and the articles they should find
-├── tests/                    260 automated tests, run on every push
+├── tests/                    266 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 
@@ -215,6 +217,6 @@ The token lives only in cron-job.org. Never put it in the code.
 - [x] Tell me more, smarter ranking, readable-outlet preference
 - [x] Greeting by name, open subscriptions, website
 - [x] `/ask`: questions answered from saved articles, with sources
-- [x] Sunday podcast and video, sent when asked for (only offered to me for now)
-- [ ] Podcast and video for every subscriber, and on the website
+- [x] Sunday podcast and video for every subscriber, sent when asked for
+- [x] The latest podcast and video on the website
 - [ ] History in Upstash, token expiry reminder

@@ -218,7 +218,9 @@ def sent(monkeypatch, db):
     monkeypatch.setattr(job, "make_video", lambda episode, today, file: (file.write_bytes(b"mp4") and 121.0, []))
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "111")
+    monkeypatch.setattr(job, "put_on_website", lambda *args: None)
     monkeypatch.setenv("SUNDAY_RUN", "1")
+    monkeypatch.delenv("WEBSITE", raising=False)
     monkeypatch.delenv("DRY_RUN", raising=False)
     return sent
 
@@ -314,7 +316,7 @@ def test_the_buttons_reach_the_bot(monkeypatch, db, sent):
     assert sent[-2:] == [("audio", "222", "audio-id"), ("video", "222", "video-id")]
 
 
-def test_only_the_owners_sunday_brief_has_the_buttons(monkeypatch):
+def test_whose_sunday_brief_has_the_buttons(monkeypatch):
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "111")
     monkeypatch.setenv("GITHUB_OUTPUT", "somewhere")
     shared = {"singapore": [], "world": [], "failed": []}
@@ -323,12 +325,73 @@ def test_only_the_owners_sunday_brief_has_the_buttons(monkeypatch):
         offered = episodes.button_row(DAY) in buttons
         assert offered == (episodes.OFFER_TEXT in text)
         return offered
-    assert episodes.OFFER_TO_EVERYONE is False
+    monkeypatch.setattr(episodes, "OFFER_TO_EVERYONE", False)  # only the owner
     assert has_buttons("111") and not has_buttons("222") and not has_buttons("111", sunday=False)
     monkeypatch.setattr(episodes, "OFFER_TO_EVERYONE", True)
     assert has_buttons("222")
     monkeypatch.delenv("GITHUB_OUTPUT")  # on your own computer, no podcast gets made
     assert not has_buttons("111")
+
+
+# --- The website ------------------------------------------------------------------------------
+
+@pytest.fixture
+def website(monkeypatch, sent):
+    """Lets the job really put episodes on the website, with a pretend Supabase. Returns the files in it."""
+    stored = {"2026-11-29-1005.mp3": b"", "2026-12-06-1005.mp3": b""}
+    monkeypatch.setattr(job, "put_on_website", REAL_PUT_ON_WEBSITE)
+    monkeypatch.setattr(job, "web_version", lambda video: (b"small", b"cover"))
+    monkeypatch.setattr(job, "make_episode", lambda *args: {**EPISODE, "stories": podcast.stories_of_the_week(HISTORY, SUNDAY)})
+    monkeypatch.setattr(job.articles_db, "connect", lambda: {"url": "https://s", "key": "k"})
+    monkeypatch.setattr(job.files, "make_bucket", lambda supabase: None)
+    monkeypatch.setattr(job.files, "save_file", lambda supabase, name, content, kind: stored.update({name: content}) or f"https://s/{name}")
+    def delete(supabase, keep):
+        for name in [name for name in stored if not name.startswith(tuple(keep))]:
+            del stored[name]
+    monkeypatch.setattr(job.files, "delete_files_except", delete)
+    return stored
+
+
+REAL_PUT_ON_WEBSITE = job.put_on_website
+
+
+def test_the_new_episode_replaces_last_weeks_on_the_website(db, website):
+    storage.save_website_episode(db, {"version": "2026-12-06-1005"})
+    job.main()
+    episode = storage.load_website_episode(db)
+    assert episode["day"] == DAY and episode["video"] == "https://s/2026-12-13-1005.mp4"
+    assert website["2026-12-13-1005.mp4"] == b"small"
+    # Last week's files stay a while, for anyone still watching. Older ones go.
+    assert "2026-12-06-1005.mp3" in website and "2026-11-29-1005.mp3" not in website
+
+
+def test_last_weeks_stays_if_this_weeks_fails(monkeypatch, db, website):
+    storage.save_website_episode(db, {"version": "2026-12-06-1005"})
+    def broken(*args):
+        raise RuntimeError()
+    monkeypatch.setattr(job, "make_video", broken)
+    with pytest.raises(RuntimeError):
+        job.main()
+    assert storage.load_website_episode(db) == {"version": "2026-12-06-1005"}
+
+
+def test_a_website_problem_doesnt_spoil_the_telegram_episode(monkeypatch, db, website, sent):
+    def broken(*args):
+        raise RuntimeError("secret details")
+    monkeypatch.setattr(job.files, "save_file", broken)
+    with pytest.raises(RuntimeError):
+        job.main()
+    assert "isn't on the website" in sent[-1][2] and "secret" not in sent[-1][2]
+    assert tap(db, 222, "video") is None
+
+
+def test_a_run_by_hand_only_changes_the_website_if_asked(monkeypatch, db, website):
+    monkeypatch.delenv("SUNDAY_RUN")
+    job.main()
+    assert storage.load_website_episode(db) is None
+    monkeypatch.setenv("WEBSITE", "1")
+    job.main()
+    assert storage.load_website_episode(db)["day"] == DAY
 
 
 def test_sunday_brief_asks_github_for_the_podcast(monkeypatch, tmp_path):

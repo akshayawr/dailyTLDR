@@ -8,6 +8,9 @@ and the past week's, all read from the briefs the daily job saves in the databas
 It shows only headlines, one-line summaries and links to the original articles -
 never the articles' paragraphs, which belong to the outlets that wrote them.
 
+It also plays the latest Sunday podcast and video (see put_on_website() in
+jobs/podcast.py). Last week's stays until the new one is ready.
+
 build_page() returns the whole page as one string of HTML. The styling is
 built in, so the only other thing the page loads is its font.
 
@@ -20,6 +23,7 @@ from datetime import date, timedelta
 from html import escape
 from string import Template
 
+from tldr.bot import episodes
 from tldr.news.brief import PAYWALLED, SECTIONS
 from tldr.news.threads import thread_intro
 from tldr.services import storage
@@ -164,6 +168,34 @@ def news_section(briefs, today):
     return "\n".join(parts)
 
 
+def episode_section(episode):
+    """The latest Sunday podcast and video, with links to its stories. Nothing if there isn't one yet."""
+    if not episode:
+        return ""
+    link = lambda url, text: f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener">{escape(text, quote=False)}</a>'
+    stories = "".join(f'<li>{link(story["link"], story["title"])} <span class="muted">· '
+                      f'{escape(", ".join(story["covered_by"]), quote=False)}</span></li>' for story in episode["stories"])
+    photos = ", ".join(link(photo["page"], photo["credit"]) for photo in episode.get("photos", []))
+    also = " Subscribers can ask for it on Telegram too." if episodes.OFFER_TO_EVERYONE else ""
+    return f"""<section class="recap" id="sunday">
+  <div class="wrap">
+    <h2>The Sunday recap</h2>
+    <p class="sub">The week’s biggest stories in about {max(1, round(episode["seconds"] / 60))} minutes. Listen or watch, new every Sunday.{also}</p>
+    <div class="episode">
+      <video controls playsinline preload="none" poster="{escape(episode["cover"], quote=True)}" src="{escape(episode["video"], quote=True)}" aria-label="The Sunday recap, as a video with captions"></video>
+      <div class="listen">
+        <p class="latest">Latest episode · {date.fromisoformat(episode["day"]):%d %B %Y}</p>
+        <h3>🎧 Prefer to listen?</h3>
+        <audio controls preload="none" src="{escape(episode["audio"], quote=True)}" aria-label="The Sunday recap, as a podcast"></audio>
+        <h3>In this episode</h3>
+        <ul>{stories}</ul>
+        <p class="note">Written and read by AI from these articles, so check the links if something matters to you.{" Photos: " + photos + " (Wikimedia Commons)." if photos else ""}</p>
+      </div>
+    </div>
+  </div>
+</section>"""
+
+
 def build_page(db, today, bot_username=None):
     """The whole page, as HTML."""
     # The past week's briefs, newest first.
@@ -189,6 +221,7 @@ def build_page(db, today, bot_username=None):
         hero_button=hero_button,
         footer_button=footer_button,
         preview=phone_preview(latest, latest_day),
+        episode=episode_section(storage.load_website_episode(db) if db else None),
         news=news_section(briefs, today),
         sources=sources,
         repo=REPO_URL,
@@ -356,6 +389,20 @@ PAGE = Template("""<!doctype html>
   .peach-bg { background: var(--peach); } .lavender-bg { background: var(--lavender); }
   .mint-bg { background: var(--mint); } .sky-bg { background: var(--sky); }
 
+  /* The Sunday podcast and video */
+  .recap { background: var(--sand); }
+  .episode { display: grid; grid-template-columns: 300px minmax(0, 520px); gap: 48px; align-items: center; justify-content: center; }
+  .episode video { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 28px; border: 6px solid #fff; background: var(--navy); box-shadow: 0 30px 60px -30px rgba(29, 33, 54, 0.55); }
+  .episode audio { display: block; width: 100%; }
+  .listen h3 { margin: 0 0 10px; font-size: 1.1rem; }
+  .listen audio + h3 { margin-top: 28px; }
+  .listen ul { margin: 0; padding-left: 20px; }
+  .listen li { margin-bottom: 8px; line-height: 1.45; }
+  .listen li a { font-weight: 600; text-decoration: none; }
+  .listen li a:hover { text-decoration: underline; }
+  .listen .latest { margin: 0 0 18px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+  .listen .note { margin: 18px 0 0; font-size: 0.82rem; color: var(--muted); }
+
   /* How it works */
   .dark { background: var(--navy); color: var(--on-navy); }
   .dark .sub { color: var(--on-navy-muted); }
@@ -423,6 +470,8 @@ PAGE = Template("""<!doctype html>
   @media (max-width: 820px) {
     section { padding: 56px 0; }
     .get { grid-template-columns: 1fr; gap: 32px; }
+    .episode { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .episode video { max-width: 300px; margin: 0 auto; }
     .phone-float { max-width: 380px; margin: 0 auto; width: 100%; }
     .steps { grid-template-columns: 1fr; gap: 10px; }
     /* On phones, put each step's number beside its text so the list stays short. */
@@ -640,6 +689,8 @@ PAGE = Template("""<!doctype html>
   </div>
 </section>
 
+$episode
+
 <section class="dark">
   <div class="wrap">
     <h2>How it works</h2>
@@ -681,6 +732,10 @@ PAGE = Template("""<!doctype html>
 </footer>
 
 <script>
+// Starting the video pauses the podcast, and the other way round.
+document.querySelectorAll(".episode video, .episode audio").forEach((player, _, players) =>
+  player.addEventListener("play", () => players.forEach(other => other !== player && other.pause())));
+
 (() => {
   if (!document.documentElement.classList.contains("motion")) return;  // reduced motion: stay still
 
@@ -692,7 +747,7 @@ PAGE = Template("""<!doctype html>
       shown.unobserve(entry.target);
     }
   }, { threshold: 0.12, rootMargin: "0px 0px -40px" });
-  const pieces = "section h2, .sub, .phone, .feature, .step, .day-heading, .notice, .story, details, .source, footer h2, footer .button, .made";
+  const pieces = "section h2, .sub, .phone, .feature, .episode video, .listen, .step, .day-heading, .notice, .story, details, .source, footer h2, footer .button, .made";
   document.querySelectorAll(pieces).forEach(piece => {
     const place = [...piece.parentElement.children].indexOf(piece);
     if (piece.matches(".feature, .step, .story, .source")) piece.style.setProperty("--wait", Math.min(place, 4) * 0.09 + "s");
