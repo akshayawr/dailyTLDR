@@ -249,5 +249,68 @@
       "tags": [],
       "title": "Eritrea condemns UK’s visa ban after clash over migrant returns"
     }
+  ],
+  "2026-12-13": [
+    {
+      "blurb": "Data breaches across the Republic began escalating around October.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/tech/singapore-cyber-defenders-cancel-year-end-leave-work-longer-as-ai-fueled-attacks-surge",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Singapore cyberdefenders cancel year-end leave, work longer as AI-fuelled attacks surge"
+    },
+    {
+      "blurb": "The artificial intelligence company had tried to prevent Beijing Jindi Technology from registering the trade mark \"hifigpt\" across three classes of goods and...",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/gpt-openai-loses-trade-mark-opposition-case-6710436",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "OpenAI loses trade mark opposition case in Singapore involving Chinese tech company's use of 'GPT'"
+    },
+    {
+      "blurb": "The bag holds up to 5kg of small items such as phones, compact tablets, cables and earphones.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/environment/small-e-waste-can-soon-be-dropped-off-at-20000-hdb-condo-letterboxes",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "Small e-waste can soon be dropped off at 20,000 HDB, condo letterboxes"
+    },
+    {
+      "blurb": "The country's Seismological Survey says it recorded more than 10 detonations within a 15-minute time span in the area.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c6vg2xje8mz2o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Blast at Serbia explosives factory kills 11 and injures more than 1,700"
+    },
+    {
+      "blurb": "Three days of national mourning have been declared after the overnight explosion in Barič near Belgrade.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/crjeqjz25z27o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Serbia explosion survivors describe waking to screams and blasts rocking homes"
+    },
+    {
+      "blurb": "Africa minister Kirsty McNeill says report shows hunger has become ‘a deliberate tactic inflicted on innocent civilians’",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/world/2026/dec/10/starvation-used-as-a-weapon-of-war-in-sudan-investigators",
+      "tags": [],
+      "title": "Weaponisation of hunger in Sudan war is ‘affront to humanity’, says UK minister"
+    }
   ]
 }
