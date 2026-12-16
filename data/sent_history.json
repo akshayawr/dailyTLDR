@@ -379,5 +379,65 @@
       "tags": [],
       "title": "China earthquake kills 61 as rescuers search for survivors in freezing weather"
     }
+  ],
+  "2026-12-16": [
+    {
+      "blurb": "Dyson saw a \"steep\" increase in consumer complaints after its supplier altered the manufacturing process for the capacitors used in some cordless vacuum...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/dyson-vacuum-cleaner-damager-component-6717766",
+      "tags": [],
+      "title": "Dyson wins S$159 million in damages over defective vacuum cleaner components"
+    },
+    {
+      "blurb": "Abdul Khalil Abdul Mohsen offered S$1,000 for someone to bring the boy to him and another S$500 for his parents' contact number.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/ministry-spud-co-owner-doxxing-teenager-food-review-6717611",
+      "tags": [],
+      "title": "Ministry of Spud co-owner gets jail for doxxing teenager wrongly blamed for negative food review"
+    },
+    {
+      "blurb": "S'pore is concerned that it is not moving fast enough to use AI to create value, he said at the G20 summit.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/politics/besides-guardrails-for-ai-countries-should-be-concerned-about-using-it-to-improve-lives-pm-wong",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Besides guardrails for AI, countries should be concerned about using it to improve lives: PM Wong"
+    },
+    {
+      "blurb": "The BBC's Sarah Smith highlights key moments from the summit - and the disagreements that surfaced between the US and its closest partners.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/videos/c6pv9gd1gg8ko?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "G20 exposes rifts between Trump and allies on Russia"
+    },
+    {
+      "blurb": "Mass rapes rising in DR Congo, with over 90,000 cases in 2025, and clinics targeted, says Physicians for Human Rights",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/global-development/2026/dec/15/survivors-struggle-to-find-help-as-sexual-violence-surges-in-drc-doctors-report",
+      "tags": [],
+      "title": "Survivors struggle to find help as sexual violence surges in DRC, doctors report"
+    },
+    {
+      "blurb": "The first part of the exchange has taken place in Belarus on Tuesday, after the swap was agreed during talks in Abu Dhabi last month.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cm4gn138dl9wo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Russia and Ukraine begin largest prisoner exchange of the war"
+    }
   ]
 }
