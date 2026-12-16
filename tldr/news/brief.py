@@ -53,8 +53,14 @@ HEAVY_WORDS = [
 ]
 
 
-def format_headline(number, headline):
-    """Format one headline as a few lines of Telegram-friendly HTML."""
+def format_headline(number, headline, show_outlets=False):
+    """
+    Format one headline as a few lines of Telegram-friendly HTML.
+
+    The brief keeps each story short: the outlets, tags and 🧵 follow-ups are
+    in "Tell me more". `show_outlets` adds the outlets and tags here, for lists
+    whose buttons open the article directly (like /light).
+    """
     # escape() turns characters like < and & into safe codes, so a headline
     # containing them can't break Telegram's HTML formatting.
     title = escape(headline["title"], quote=False)
@@ -67,29 +73,27 @@ def format_headline(number, headline):
     if headline["blurb"]:
         lines.append(f"<i>{escape(headline['blurb'], quote=False)}</i>")
 
-    # The outlets, then any tags and topics you follow:  — CNA · 💰 Your wallet · 📌 Fed
-    # (.get() because briefs saved before these features existed don't have them.)
     # 🔒 marks outlets that usually need a subscription to read.
-    outlets = [f"{name} 🔒" if name in PAYWALLED else name for name in headline["covered_by"]]
-    details = outlets + headline.get("tags", [])
+    # (.get() because briefs saved before these features existed don't have them.)
+    details = []
+    if show_outlets:
+        details += [f"{name} 🔒" if name in PAYWALLED else name for name in headline["covered_by"]]
+        details += headline.get("tags", [])
+    # Topics and stories you follow are always marked, because you asked for them.
     details += [f"📌 {escape(topic, quote=False)}" for topic in headline.get("followed", [])]
     if headline.get("following_story"):
         details.append("🧵 Story you follow")
-    lines.append(f"— {' · '.join(details)}")
-
-    # 🧵 If this continues a story from earlier in the week, show the earlier headline.
-    thread = headline.get("thread")
-    if thread:
-        lines.append(f"🧵 {thread_intro(thread)}: <i>{escape(thread['title'], quote=False)}</i>")
+    if details:
+        lines.append(f"— {' · '.join(details)}")
     return "\n".join(lines)
 
 
-def format_section(heading, headlines):
+def format_section(heading, headlines, show_outlets=False):
     """Build one section of the brief, e.g. the Singapore headlines."""
     if not headlines:
         return f"<b>{heading}</b>\nCouldn't load headlines today."
 
-    lines = [format_headline(i, h) for i, h in enumerate(headlines, start=1)]
+    lines = [format_headline(i, h, show_outlets) for i, h in enumerate(headlines, start=1)]
     return f"<b>{heading}</b>\n\n" + "\n\n".join(lines)
 
 
@@ -307,6 +311,9 @@ def format_brief(today, brief_headlines, extra_sections=(), tell_me_more=False, 
     footer = []
     if any(len(h["covered_by"]) > 1 for h in all_headlines(brief_headlines)):
         footer.append("🔥 = covered by multiple outlets")
+    outlets = dict.fromkeys(name for h in all_headlines(brief_headlines) for name in h["covered_by"])
+    if outlets:
+        footer.append(f"From {', '.join(outlets)}")
     if brief_headlines["failed"]:
         footer.append(f"⚠️ Couldn't reach: {', '.join(brief_headlines['failed'])}")
     if tell_me_more:

@@ -2,7 +2,7 @@
 Developing stories: linking today's headline to earlier days of the same story.
 
 Headlines make little sense when you've missed the background. If today's
-story continues one from earlier in the week, the brief shows the earlier
+story continues one from earlier in the week, "Tell me more" shows the earlier
 headline too, so you can follow how it unfolds:
 
     🧵 Follow-up to Tue's: Eisenkot in talks to broaden coalition...

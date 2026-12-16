@@ -18,7 +18,20 @@ def test_headline_html_characters_are_escaped():
 def test_multi_outlet_story_gets_fire_emoji():
     text = format_headline(1, headline("Big story", "CNA", "Straits Times", blurb="Something happened."))
     assert "🔥 Big story" in text
-    assert "CNA · Straits Times" in text
+
+
+def test_outlets_are_only_listed_under_each_story_when_asked():
+    story = headline("Big story", "CNA", "Straits Times", blurb="Something happened.")
+    assert format_headline(1, story) == "1. <b>🔥 Big story</b>\n<i>Something happened.</i>"
+    assert "— CNA · Straits Times 🔒" in format_headline(1, story, show_outlets=True)
+
+
+def test_brief_credits_each_outlet_once_at_the_bottom():
+    headlines = {"singapore": [headline("A", "CNA", "Straits Times"), headline("B", "CNA")],
+                 "world": [headline("C", "BBC")], "failed": []}
+    text, _ = format_brief(date(2026, 12, 8), headlines)
+    assert text.count("CNA") == 1
+    assert "From CNA, Straits Times, BBC" in text
 
 
 def test_brief_has_both_sections_and_a_button_row_for_each():

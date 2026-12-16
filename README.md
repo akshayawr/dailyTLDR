@@ -16,7 +16,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 ## Features
 
 **The daily brief (10 AM)**
-- 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, The Guardian), each with a one-line summary.
+- 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, The Guardian), each with a one-line summary. Outlets, tags and follow-ups are in "Tell me more", so the brief stays quick to read.
 - **📰 Tell me more:** feed summaries are only about one sentence long, which isn't enough to understand a story. Tapping a story's number makes the bot fetch the article and send its opening paragraphs in the chat, with any jargon in them explained. The recall feature uses these paragraphs too.
 - **Smarter ranking:** stories covered by several outlets come first. In the Singapore section, stories that affect daily life rank above individual crime and court cases.
 - **Fewer walls:** when a paywalled (🔒 Straits Times) or bot-blocking (The Guardian) outlet shares a story with an easier-to-read one, the brief links to the easier one.
@@ -25,7 +25,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **📅 Sunday recap:** the week's 5 biggest stories, plus everything I wrote that week.
 
 **Making it make sense**
-- **🧵 Developing stories:** if a headline continues a story from earlier in the week, the brief shows the earlier headline, so you can follow how it unfolds. Follow-ups are worded differently, so this uses a looser match than duplicate detection: shared key words, at least one of them a name.
+- **🧵 Developing stories:** if a headline continues a story from earlier in the week, "Tell me more" shows the earlier headline, so you can follow how it unfolds. Follow-ups are worded differently, so this uses a looser match than duplicate detection: shared key words, at least one of them a name.
 - **📘 Jargon buster:** a glossary of terms (GDP, MAS, CPF, tariff, confidence vote…), written once in plain English. When one appears in the day's stories, the brief explains it.
 - **🏷️ "Why it matters" tags:** keyword rules label stories 💰 Your wallet, 🌐 Big picture, 🇸🇬 SG life or 🎓 Students.
 - **🧵 Follow this story:** the "Tell me more" message has a button to follow that story. New developments on it are flagged in your brief (🧵 Story you follow), and ones that didn't make the top 3 get their own section. Matching uses the newest headline as well as the first, so the story can drift (day 5's headline may share nothing with day 1's). Up to 5 stories; `/follow` lists them with stop buttons, and stories with no news for 14 days drop off on their own.

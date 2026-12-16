@@ -354,7 +354,7 @@ def send_latest(chat_id, bot_token, section, feeds):
     """The newest headlines from one section, fetched right now."""
     heading, flag = SECTIONS[section]
     headlines, _ = get_headlines(feeds, LATEST_HEADLINES)
-    text = format_section(f"{heading} · latest", headlines)
+    text = format_section(f"{heading} · latest", headlines, show_outlets=True)
     send_message(bot_token, chat_id, text, [link_buttons(flag, headlines)])
 
 
@@ -368,7 +368,7 @@ def send_light(chat_id, db, bot_token):
     storage.save_light(db, chat_id, headlines)  # so the 🔖 buttons know which story is which
     for headline in headlines:
         headline["covered_by"] = [headline["source"]]  # show just the outlet, no 🔥
-    text = format_section("🌤️ Lighter reads", headlines)
+    text = format_section("🌤️ Lighter reads", headlines, show_outlets=True)
     buttons = [
         link_buttons("🌤️", headlines),
         [{"text": f"🔖 {i}", "callback_data": f"save:light:{i - 1}"} for i in range(1, len(headlines) + 1)],

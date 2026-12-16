@@ -5,12 +5,13 @@ tags, developing stories and followed topics. Run them with:  pytest
 
 from datetime import date
 
-from tldr.news.brief import find_followed_extras, format_brief, format_headline, personalise, topics_mentioned
+from tldr.news.brief import (find_followed_extras, format_brief, format_headline, personalise,
+                             tell_me_more_message, topics_mentioned)
 from tldr.news.glossary import find_terms, jargon_section
 from tldr.news.fetch import mentions
 from tldr.news.tags import tags_for
 from tldr.news.threads import (MAX_STORIES, find_thread, follows_story, related, start_following,
-                               stop_following, update_stories)
+                               stop_following, thread_intro, update_stories)
 
 
 def headline(title, blurb="", source="CNA", **extra):
@@ -113,27 +114,29 @@ def test_followed_extras_skip_stories_already_in_the_brief():
 
 # --- How it all looks in the brief --------------------------------------------------
 
-def test_headline_shows_tags_topics_and_thread():
+def test_brief_keeps_stories_short_but_marks_followed_topics():
     story = headline("MRT fares to rise next year", tags=["💰 Your wallet"], followed=["MRT"],
                      thread={"title": "Fare review panel meets", "date": "2026-12-08", "days": 1})
 
-    text = format_headline(1, story)
+    assert format_headline(1, story) == "1. <b>MRT fares to rise next year</b>\n— 📌 MRT"
 
-    assert "— CNA · 💰 Your wallet · 📌 MRT" in text
+
+def test_tell_me_more_shows_tags_and_the_earlier_headline():
+    story = headline("MRT fares to rise next year", tags=["💰 Your wallet"],
+                     thread={"title": "Fare review panel meets", "date": "2026-12-08", "days": 1})
+
+    text, _ = tell_me_more_message(story, ["Fares go up."], "save")
+
+    assert "— CNA · 💰 Your wallet" in text
     assert "🧵 Follow-up to Tue's: <i>Fare review panel meets</i>" in text
 
 
 def test_long_running_story_shows_which_day_it_is():
-    story = headline("MRT fares to rise next year",
-                     thread={"title": "Fare review panel meets", "date": "2026-12-08", "days": 2})
-
-    assert "🧵 Day 3 of this story · follow-up to Tue's: <i>Fare review panel meets</i>" in format_headline(1, story)
+    assert thread_intro({"date": "2026-12-08", "days": 2}) == "Day 3 of this story · follow-up to Tue's"
 
 
 def test_thread_saved_before_the_day_count_still_shows():
-    story = headline("MRT fares to rise next year", thread={"title": "Fare review panel meets", "date": "2026-12-08"})
-
-    assert "🧵 Follow-up to Tue's: <i>Fare review panel meets</i>" in format_headline(1, story)
+    assert thread_intro({"date": "2026-12-08"}) == "Follow-up to Tue's"
 
 
 def test_brief_includes_followed_and_jargon_sections():
