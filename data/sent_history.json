@@ -1,66 +1,4 @@
 {
-  "2026-12-10": [
-    {
-      "blurb": "Free shuttle buses will run from the National Stadium to Redhill, Jurong East, Boon Keng and Toa Payoh MRT stations after all four BTS concerts on Dec 17, 19,...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/lifestyle/entertainment/bts-singapore-concerts-2026-grab-free-shuttle-bus-routes-6648181",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "BTS concerts in Singapore: Grab to offer free shuttle buses and ride discounts on all four nights"
-    },
-    {
-      "blurb": "Live cockroaches were detected during the Singapore Food Agency’s routine inspection of the premises on Monday and Tuesday.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/komalas-central-kitchen-suspended-cockroach-singapore-food-agency-6652866",
-      "tags": [],
-      "title": "Komala’s Foods & Services central kitchen suspended over severe pest infestation"
-    },
-    {
-      "blurb": "Checks by CNA found that electrical components wholesaler Lettall Holding (Singapore) is owned by Chinese firm Jiangsu Lettall Electronic, which has ties to...",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/china-us-nvidia-chip-export-singapore-6658901",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Chinese national in US chip case once led Singapore firm that helped businesses ease chip bottlenecks"
-    },
-    {
-      "blurb": "The opposition leader needs a simple majority in a confidence vote currently scheduled for Thursday to succeed Prime Minister Benjamin Netanyahu.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/c54gn4yvp32jo?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party"
-    },
-    {
-      "blurb": "Carved-up remains found with tooth marks from wild carnivores, suggesting humans competed for the carcass",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/science/2026/dec/09/oldest-known-case-elephant-butchery-26m-years-ago-ethiopia-afar",
-      "tags": [],
-      "title": "Oldest known case of elephant butchery 2.6m years ago discovered in Ethiopia"
-    },
-    {
-      "blurb": "Iranian leaders have warned people that this winter will be worse because of US attacks on its gas infrastructure.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cm04w2vdw7d0o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Iran in public shutdown over flu outbreak and gas shortages"
-    }
-  ],
   "2026-12-11": [
     {
       "blurb": "The Singapore-registered firms separately said this week that they had received further notice from the National Environment Agency about being investigated...",
@@ -438,6 +376,65 @@
       "link": "https://www.bbc.co.uk/news/articles/cm4gn138dl9wo?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "Russia and Ukraine begin largest prisoner exchange of the war"
+    }
+  ],
+  "2026-12-17": [
+    {
+      "blurb": "The framework charts the next phase of cooperation between the two countries, signalling their aim to deepen collaboration in areas such as emerging...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/singapore-canada-ink-economic-partnership-framework-deepen-ties-in-6-areas-6721721",
+      "tags": [],
+      "title": "Singapore, Canada ink economic partnership framework to deepen ties in 6 areas"
+    },
+    {
+      "blurb": "Indonesian Vice-President Andi Amran Sulaimanin was inaugurated on Friday after his predecessor Gibran Rakabuming Raka resigned last month",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/dpm-gan-congratulates-new-indonesian-vice-president-andi-amran-sulaiman-6720201",
+      "tags": [],
+      "title": "DPM Gan congratulates new Indonesian Vice-President Andi Amran Sulaiman"
+    },
+    {
+      "blurb": "The visit reaffirms the longstanding and warm relations between Singapore and Canada and reflects both countries’ commitment to deepen bilateral cooperation,...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/pm-wong-first-visit-canada-bilateral-6720096",
+      "tags": [],
+      "title": "PM Wong to make first visit to Canada from Dec 16 to 17, framework on future bilateral ties expected"
+    },
+    {
+      "blurb": "The Israeli military says the Nepalese peacekeepers were killed when artillery fire “inadvertently” hit a UN position in the Golan Heights.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c6j9mkke711no?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Four UN peacekeepers killed by Israeli artillery in southern Syria, agency says"
+    },
+    {
+      "blurb": "Delayed report claims United Arab Emirates armed factions and mercenaries in defiance of UN arms embargo",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/world/2026/dec/16/uk-diplomats-united-nations-report-uae-sudan-civil-war",
+      "tags": [],
+      "title": "UK diplomats call for release of UN report on UAE’s role in Sudan civil war"
+    },
+    {
+      "blurb": "Over 2,000 prisoners-of-war were swapped between Tuesday and Wednesday in Belarus - the largest exchange of its kind since the start of Russia's war.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cwdr18prkzj2o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "US envoys Kushner and Witkoff attend largest Ukraine-Russia prisoner swap"
     }
   ]
 }
