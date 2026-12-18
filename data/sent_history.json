@@ -1,72 +1,4 @@
 {
-  "2026-12-11": [
-    {
-      "blurb": "The Singapore-registered firms separately said this week that they had received further notice from the National Environment Agency about being investigated...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/nea-haze-offence-bumitama-agri-golden-agri-6706001",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "Palm oil producers Bumitama Agri, Golden Agri say NEA is probing them over possible haze-related offences"
-    },
-    {
-      "blurb": "Compromised information includes diner’s names, email addresses, mobile numbers and payment method labels such as card brand.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/atlas-kitchen-cybersecurity-breach-data-6694886",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Atlas Kitchen cyberattack: Personal data of about 340,000 diners accessed across 74 merchant accounts"
-    },
-    {
-      "blurb": "In an interview, Minister for National Development Chee Hong Tat also said the government was not ready to lower the singles BTO eligibility age.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/bto-singles-seniors-eligibility-resale-flats-chee-hong-tat-6646771",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "HDB to launch highest number of two-room flexi flats in 2027 to meet demand from singles, seniors"
-    },
-    {
-      "blurb": "Nine people were still missing following the attack on Wednesday, local authorities said.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cme87k3j64w9o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Ukrainian strike on Russian city of Taganrog kills 14, authorities say"
-    },
-    {
-      "blurb": "Decision comes after Eritrean government’s refusal to take back criminals and rejected asylum seekers",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/uk-news/2026/dec/10/home-office-bans-all-eritreans-uk-visits",
-      "tags": [],
-      "title": "Home Office bans all Eritreans from visiting UK in unprecedented move"
-    },
-    {
-      "blurb": "Artists fear the changes could weaken copyright laws , tunring the county into \"a kind of pariah\".",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cq9vwjr4mrgko?at_medium=RSS&at_campaign=rss",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "AI firms want Australia to change copyright laws - artists are crying foul"
-    }
-  ],
   "2026-12-12": [
     {
       "blurb": "The 63-year-old victim was found with lacerations across his abdomen and left forearm.",
@@ -435,6 +367,69 @@
       "link": "https://www.bbc.co.uk/news/articles/cwdr18prkzj2o?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "US envoys Kushner and Witkoff attend largest Ukraine-Russia prisoner swap"
+    }
+  ],
+  "2026-12-18": [
+    {
+      "blurb": "SBS Transit said that the bus driver sustained a swollen eye and a chipped tooth and was taken to hospital for treatment.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/sbs-transit-bus-driver-punched-twice-passenger-after-reminding-him-pay-fare-6722791",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "SBS Transit bus driver punched twice by passenger after reminding him to pay fare"
+    },
+    {
+      "blurb": "Customer information that may have been affected includes names, email addresses, mobile numbers, and order and product details.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/robinsons-data-breach-loyalty-programme-yotpo-6722576",
+      "tags": [],
+      "title": "Robinsons’ loyalty programme service provider hit by data breach"
+    },
+    {
+      "blurb": "The two PMs said service delivery is a priority for their governments' digital transformation.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/politics/spore-canada-keen-to-use-tech-and-ai-to-improve-public-services-will-share-lessons",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "S’pore, Canada keen to use tech and AI to improve public services, will share lessons"
+    },
+    {
+      "blurb": "The rare rebuke of Trump came hours after he vetoed the bill, arguing it put victims' privacy at risk and opened officials to legal \"attack\".",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cqj9mmre7v1mo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "New Epstein files bill becomes law after US Congress overrides Trump veto"
+    },
+    {
+      "blurb": "The new civilian police force is a step towards security arrangements to replace Hamas rule in the territory",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/world/2026/dec/17/gaza-police-egypt-trump",
+      "tags": [],
+      "title": "Egypt to train new police force in Gaza after deal with Trump’s Board of Peace"
+    },
+    {
+      "blurb": "The Senate impeachment court convicts the 48-year-old of unexplained wealth.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/ck9d77qdlw15o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Sara Duterte ousted as Philippines vice-president and banned from politics"
     }
   ]
 }
