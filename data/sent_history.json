@@ -1,67 +1,4 @@
 {
-  "2026-12-13": [
-    {
-      "blurb": "Data breaches across the Republic began escalating around October.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/tech/singapore-cyber-defenders-cancel-year-end-leave-work-longer-as-ai-fueled-attacks-surge",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Singapore cyberdefenders cancel year-end leave, work longer as AI-fuelled attacks surge"
-    },
-    {
-      "blurb": "The artificial intelligence company had tried to prevent Beijing Jindi Technology from registering the trade mark \"hifigpt\" across three classes of goods and...",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/gpt-openai-loses-trade-mark-opposition-case-6710436",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "OpenAI loses trade mark opposition case in Singapore involving Chinese tech company's use of 'GPT'"
-    },
-    {
-      "blurb": "The bag holds up to 5kg of small items such as phones, compact tablets, cables and earphones.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/environment/small-e-waste-can-soon-be-dropped-off-at-20000-hdb-condo-letterboxes",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "Small e-waste can soon be dropped off at 20,000 HDB, condo letterboxes"
-    },
-    {
-      "blurb": "The country's Seismological Survey says it recorded more than 10 detonations within a 15-minute time span in the area.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/c6vg2xje8mz2o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Blast at Serbia explosives factory kills 11 and injures more than 1,700"
-    },
-    {
-      "blurb": "Three days of national mourning have been declared after the overnight explosion in Barič near Belgrade.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/crjeqjz25z27o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Serbia explosion survivors describe waking to screams and blasts rocking homes"
-    },
-    {
-      "blurb": "Africa minister Kirsty McNeill says report shows hunger has become ‘a deliberate tactic inflicted on innocent civilians’",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/world/2026/dec/10/starvation-used-as-a-weapon-of-war-in-sudan-investigators",
-      "tags": [],
-      "title": "Weaponisation of hunger in Sudan war is ‘affront to humanity’, says UK minister"
-    }
-  ],
   "2026-12-14": [
     {
       "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
@@ -426,6 +363,68 @@
       "link": "https://www.bbc.co.uk/news/articles/cwkgrrjdgek1o?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "US soldier found guilty of wire fraud in $400,000 bet on Maduro's ouster"
+    }
+  ],
+  "2026-12-20": [
+    {
+      "blurb": "The agency is also exploring whether its forecasting capabilities can be extended to other infectious diseases, as part of efforts to strengthen Singapore's...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/communicable-diseases-agency-artificial-intelligence-forecast-covid-19-flu-6725431",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Singapore's Communicable Diseases Agency using AI to forecast COVID-19, flu activity up to 4 weeks ahead"
+    },
+    {
+      "blurb": "The personal finance platform has notified the Personal Data Protection Commission and is working with relevant banks and insurers to protect affected users.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/seedly-data-breach-cyberattack-banking-finance-6726886",
+      "tags": [],
+      "title": "Seedly hit by data breach, affecting some users’ bank account details and transaction records"
+    },
+    {
+      "blurb": "The study aims to improve treatment access for a once-untreatable heart condition.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/health/spore-china-heart-teams-unleash-ai-on-routine-heart-scans-to-tackle-a-silent-underdiagnosed-killer",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "S’pore, China teams test AI to detect signs of underdiagnosed heart condition in routine scans"
+    },
+    {
+      "blurb": "Concern has been growing across Europe over Russian moves against countries backing Ukraine.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/ck1wrwzzd1vxo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Romania accuses Russia of attacking three cargo ships in Nato country's waters"
+    },
+    {
+      "blurb": "The US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cqy7r713k6m4o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel"
+    },
+    {
+      "blurb": "Ukrainian officials have not released the name of the man they want to charge in absentia with terrorism offences.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cm62p2r1109wo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Ukraine says it has identified suspect in Kyiv car bomb that killed senior general"
     }
   ]
 }
