@@ -1,63 +1,4 @@
 {
-  "2026-12-14": [
-    {
-      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-14-live-blog-6710916",
-      "tags": [],
-      "title": "CNA Now: G20 summit set to begin in Miami, plus other news as it happens"
-    },
-    {
-      "blurb": "Prime Minister Lawrence Wong will also have bilateral meetings with his counterparts on the sidelines of the international forum in Miami, Florida.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/prime-minister-lawrence-wong-g20-miami-6712746",
-      "tags": [],
-      "title": "PM Wong to visit US from Dec 13 to 16 for G20 summit"
-    },
-    {
-      "blurb": "They are part of the Ministry of Manpower's ongoing efforts to provide more space for migrant workers and migrant domestic workers to socialise, learn and...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/migrant-workers-pop-up-ministry-manpower-6712741",
-      "tags": [],
-      "title": "Eight new pop-up spaces for migrant workers to be rolled out from December"
-    },
-    {
-      "blurb": "The cause of the blast in Barič, which injured more than 1,700 people, remains unclear and officials have warned against speculation.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cm4gn5dd5w29o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Serbia explosion death toll rises to 14 as thousands still displaced"
-    },
-    {
-      "blurb": "The blast killed 13 people and injured almost 1,800 others, with residents still not allowed to return to their homes.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/videos/cq39gmk09wk7o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Smoke rises from site of Serbia blast as cause remains unclear"
-    },
-    {
-      "blurb": "Australia's image of itself - a harmonious, safe nation - remains shattered by the tragedy.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/c3dx1e4l99yno?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "A year on from Bondi shooting, a divided Australia looks for hope"
-    }
-  ],
   "2026-12-15": [
     {
       "blurb": "Information from flights completed on or after Aug 1 was not affected, and the stolen data did not contain image files.",
@@ -425,6 +366,68 @@
       "link": "https://www.bbc.co.uk/news/articles/cm62p2r1109wo?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "Ukraine says it has identified suspect in Kyiv car bomb that killed senior general"
+    }
+  ],
+  "2026-12-21": [
+    {
+      "blurb": "The senior minister says Singapore is also considering legislative changes to tighten conditions over chips, though any new laws against illicit trade would be...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/megaspeed-agc-shanmugam-inspector-chips-6725761",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Singapore authorities to take further action against Megaspeed, company inspector to be appointed: Shanmugam"
+    },
+    {
+      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-21-live-blog-6725346",
+      "tags": [],
+      "title": "CNA Now: Barisan Nasional withdraws support for Malaysia's unity government, and other news as it happens"
+    },
+    {
+      "blurb": "The Government’s priority is to understand the new US licensing regime and give assurance that access remains available, she said.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/upholding-spores-reputation-essential-for-continued-access-to-advanced-chips-josephine-teo",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Upholding reputation essential for continued access to advanced chips for S’pore’s AI plans: Minister"
+    },
+    {
+      "blurb": "The protest by the armed group's supporters comes amid the worst confrontation with the Lebanese state in almost two decades.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cq3dd9xlz8x9o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut"
+    },
+    {
+      "blurb": "The Indigenous minority has condemned researchers for publishing traditional knowledge without consent",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/environment/2026/dec/20/indigenous-ogiek-minority-kenya-selfmedicating-elephants-research",
+      "tags": [],
+      "title": "Kenya’s Ogiek people accuse scientists of ‘robbery’ over study on self-medicating elephants"
+    },
+    {
+      "blurb": "Services across the bridge have been suspended as officials inspect the structure for damage.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cxnvvyqjeldzo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says"
     }
   ]
 }
