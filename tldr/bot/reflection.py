@@ -69,12 +69,13 @@ def recall_question(headline):
     )
 
 
-def deep_read_question(headline, name=None):
+def deep_read_question(headline, name=None, picked_last_night=False):
     title = escape(headline["title"], quote=False)
     hello = f"Hey {escape(name, quote=False)}! " if name else ""
+    when = "Last night" if picked_last_night else "Earlier today"
     return (
         f"🌙 <b>{hello}Deep read check-in</b>\n\n"
-        f"Earlier today you picked: <b>{title}</b>\n\n"
+        f"{when} you picked: <b>{title}</b>\n\n"
         "In one line, what was it about?"
     )
 

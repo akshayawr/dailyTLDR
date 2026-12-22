@@ -24,6 +24,8 @@ The keys we use:
     episode:2026-12-13:audio   that Sunday's podcast (or :video), for its button (kept for 8 days)
     website_episode         the episode on the website (kept until the next one replaces it)
     wanted:2026-12-13:audio    who tapped Listen (or :video, Watch) before it was ready (kept for 1 day)
+    held:<chat>:2026-12-22     your brief that day, if you get the daily video instead: its 📰 button sends it (kept for 8 days)
+    daily_video:2026-12-22     how that day's video went: "started", "sent" or "failed" (kept for 3 days)
     events                  a log of joins and leaves, newest first (for /admin)
 
 Every function takes `db` (the database connection) as its first argument.
@@ -250,6 +252,25 @@ def claim_episode(db, chat_id, day, kind):
     still on it, so if two programs try at the same moment, only one sends it.
     """
     return bool(db.srem(f"wanted:{day}:{kind}", str(chat_id)))
+
+
+# --- The daily video (see jobs/daily_video.py) ---------------------------------------
+
+def hold_brief(db, chat_id, day, text, buttons):
+    """Keep someone's brief for later, instead of sending it at 10 AM."""
+    _save(db, f"held:{chat_id}:{day}", {"text": text, "buttons": buttons}, EIGHT_DAYS)
+
+
+def load_held_brief(db, chat_id, day):
+    return _load(db, f"held:{chat_id}:{day}")
+
+
+def set_daily_video(db, day, status):
+    _save(db, f"daily_video:{day}", status, THREE_DAYS)
+
+
+def load_daily_video(db, day):
+    return _load(db, f"daily_video:{day}")
 
 
 def save_website_episode(db, episode):

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  The Sunday video, as a web page. tldr/video/render.py fills in TIMELINE, then
+  The video (the Sunday one, or the daily one), as a web page. tldr/video/render.py fills in TIMELINE, then
   calls seek(seconds) for every frame and takes a picture.
 
   Everything that moves is a normal CSS animation with a delay. The page never
@@ -125,6 +125,8 @@
 <script>
 const TIMELINE = /*TIMELINE*/null;
 const { scenes, captions, seconds, date } = TIMELINE;
+// The opening and closing words: the Sunday recap's, unless the timeline says otherwise (the daily video's).
+const labels = TIMELINE.labels || { intro: "The Sunday recap", done: "That’s your week", until: "next Sunday" };
 const stories = scenes.filter(scene => scene.kind === "story");
 const $ = id => document.getElementById(id);
 
@@ -177,12 +179,12 @@ for (const scene of scenes) {
     make(make($("bars"), "div", "bar"), "i");
   } else {
     const intro = scene.kind === "intro";
-    make(box, "small", "", intro ? date : "That’s your week", at + (intro ? 0 : 0.2));
+    make(box, "small", "", intro ? date : labels.done, at + (intro ? 0 : 0.2));
     const title = make(box, "h1");
     const first = make(title, "span", "", intro ? "TLDR" : "See you", at + (intro ? 0.1 : 0.35));
     title.append(" ");
-    make(make(title, "span", "", undefined, at + (intro ? 0.25 : 0.5)), "em", "", intro ? "Daily" : "next Sunday");
-    make(box, "p", "", intro ? "The Sunday recap" : "dailytldr.vercel.app", at + (intro ? 0.5 : 0.8));
+    make(make(title, "span", "", undefined, at + (intro ? 0.25 : 0.5)), "em", "", intro ? "Daily" : labels.until);
+    make(box, "p", "", intro ? labels.intro : "dailytldr.vercel.app", at + (intro ? 0.5 : 0.8));
   }
 }
 

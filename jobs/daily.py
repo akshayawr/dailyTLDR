@@ -12,6 +12,8 @@ What it does:
   4. Saves the day's articles to Supabase with their embeddings, for /ask.
   5. On Sundays, starts making the podcast and video (see jobs/podcast.py). The brief has
      buttons to ask for them.
+  If you get the daily video (see tldr/bot/episodes.py), your brief isn't sent now: it's
+  kept for the video at about 9 PM, which has a button for it (see jobs/daily_video.py).
   If anything goes wrong, it sends the owner (you) an alert.
 
 Run it yourself, from the project folder (the one with README.md):
@@ -226,6 +228,11 @@ def main():
     def send_one(chat_id):
         text, buttons, headlines = personal_brief(db, chat_id, today, history, shared, candidates,
                                                   skip_titles, include_recap)
+        if db and episodes.gets_daily_video(chat_id, owner, today):
+            # The video asks its own recall question, about today's news.
+            storage.hold_brief(db, chat_id, today.isoformat(), text, buttons)
+            remember_story_news(db, chat_id, headlines, today)
+            return
         send_message(bot_token, chat_id, text, buttons)
         if db:
             remember_story_news(db, chat_id, headlines, today)

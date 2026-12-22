@@ -7,6 +7,7 @@ request to api.telegram.org with our bot token and the name of a "method"
 """
 
 import html
+import json
 import re
 import time
 
@@ -97,11 +98,15 @@ def send_audio(bot_token, chat_id, audio, caption, title, silent=False):
     return call(bot_token, "sendAudio", message, files={"audio": (f"{title}.mp3", audio, "audio/mpeg")})
 
 
-def send_video(bot_token, chat_id, video, caption, seconds, width, height, silent=False):
-    """Like send_audio(), for an .mp4 file (up to 50 MB)."""
+def send_video(bot_token, chat_id, video, caption, seconds, width, height, silent=False, buttons=None):
+    """Like send_audio(), for an .mp4 file (up to 50 MB). `buttons` are like send_message()'s."""
     message = {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML",
                "duration": round(seconds), "width": width, "height": height, "supports_streaming": True,
                "disable_notification": silent}
+    if buttons:
+        keyboard = {"inline_keyboard": buttons}
+        # Sent along with a file, it has to be written out as JSON text.
+        message["reply_markup"] = keyboard if isinstance(video, str) else json.dumps(keyboard)
     if isinstance(video, str):
         return call(bot_token, "sendVideo", {**message, "video": video})
     return call(bot_token, "sendVideo", message, files={"video": ("tldr-daily.mp4", video, "video/mp4")})

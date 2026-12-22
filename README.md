@@ -3,7 +3,7 @@
 [![Tests](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/tests.yml)
 [![Daily Brief](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml/badge.svg)](https://github.com/akshayawr/dailyTLDR/actions/workflows/daily-brief.yml)
 
-A Telegram bot that sends a short Singapore and world news brief every day at 10 AM, and then helps you actually **remember** it.
+A Telegram bot that sends a one-minute Singapore and world news video every evening, with the full brief a tap away, and then helps you actually **remember** it.
 
 **🌐 Website:** [dailytldr.vercel.app](https://dailytldr.vercel.app), with today's brief, the past week, and a button to subscribe on Telegram.
 
@@ -15,7 +15,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 
 ## Features
 
-**The daily brief (10 AM)**
+**The daily brief (fetched at 10 AM, sent under the evening video)**
 - 3 Singapore headlines (CNA, The Straits Times) and 3 world headlines (BBC, The Guardian), each with a one-line summary. Outlets, tags and follow-ups are in "Tell me more", so the brief stays quick to read.
 - **📰 Tell me more:** feed summaries are only about one sentence long, which isn't enough to understand a story. Tapping a story's number makes the bot fetch the article and send its opening paragraphs in the chat, with any jargon in them explained. The recall feature uses these paragraphs too.
 - **Smarter ranking:** stories covered by several outlets come first. In the Singapore section, stories that affect daily life rank above individual crime and court cases.
@@ -59,6 +59,15 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **On the website:** the latest episode plays there too, and stays until next week's is ready. The files are kept in Supabase Storage, and old ones are deleted.
 - Every subscriber gets the buttons. Set `OFFER_TO_EVERYONE = False` in `tldr/bot/episodes.py` to keep them to myself.
 
+**🎬 Daily video**
+- After a week of using it, I found I'd skip reading the brief but always watched the Sunday video. So Monday to Saturday, the brief waits until the evening and comes as a **one-minute video** of the day's top 2 Singapore and top 2 world stories, at about 9:10 PM.
+- It's made just like the Sunday one (same fact-checks, voice check and look), with a shorter script.
+- Under the video: a **🧠 recall question** about one of its stories, and a **📰 Read today's brief** button for the full brief, with "Tell me more", saving and following.
+- If the video can't be made, the brief comes instead, so no day is missed. On Sundays, the brief comes at 10 AM, with the weekly episode.
+- Only one question at a time: if the 9 PM deep-read check-in is waiting for an answer, the video doesn't ask its recall question too. A story picked from the evening brief is checked in on the next evening.
+- **Free-tier friendly:** the free Gemini tier allows only about 10 voice and 20 writing requests a day per model. A video takes 1–3 and 4–6, and the daily video starts with different models from the Sunday one, so neither uses up the other's quota.
+- Every subscriber gets it. Set `DAILY_VIDEO_TO_EVERYONE = False` in `tldr/bot/episodes.py` to keep it to myself, and everyone else gets the 10 AM brief.
+
 **Open to everyone**
 - Anyone can `/start` the bot to subscribe. Each person gets their own copy of the brief, greeted by name, with their own followed topics, streak, journal and reading list.
 - The news is fetched and ranked **once** a day, then personalised for each subscriber. If one person has blocked the bot, they're unsubscribed and everyone else still gets their brief.
@@ -71,7 +80,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
 - **$0 to run:** free RSS feeds, GitHub Actions, and the free tiers of Vercel, Upstash, Supabase and the Gemini API.
 - **Secure webhook:** Telegram signs every request with a secret token, and the webhook rejects anything without it. `/admin` only works from the owner's account.
 - **Resilient:** if the connection to Telegram drops, it retries. If a news feed is down, the brief still goes out from the other sources. If a run fails, the bot sends me a Telegram alert linking to the error log. The alert deliberately leaves out error details, which can contain the bot token.
-- **Tested:** 266 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
+- **Tested:** 294 automated tests, run on every push, including full conversations with the bot against an in-memory fake database and a fake Telegram.
 
 ## How it works
 
@@ -81,7 +90,7 @@ But I noticed a second problem: skimming a headline *feels* like knowing the new
  │ 10:00 AM jobs/daily.py                   │     │ api/webhook.py ◄── Telegram calls    │
  │   RSS feeds → rank → brief + recall Q    │     │   verify secret → tldr/bot/          │
  │ 9:00 PM  jobs/evening.py                 │     │   commands · takeaways · buttons     │
- │   deep-read check-in                     │     │   + the website                      │
+ │   deep-read check-in, then daily video   │     │   + the website                      │
  │ Sundays  jobs/podcast.py                 │     └──────────────────┬───────────────────┘
  │   script → voice → video                 │                        │
  └────────────┬──────────────────┬──────────┘                        │
@@ -111,8 +120,9 @@ dailyTLDR/
 ├── api/
 │   └── webhook.py            The web address Telegram calls, and the website (served by Vercel)
 ├── jobs/                     Things that run on a schedule, or once (run by GitHub Actions)
-│   ├── daily.py              10 AM: fetch the news once, send every subscriber their brief
+│   ├── daily.py              10 AM: fetch the news once, and keep each subscriber's brief for the video (sent on Sundays)
 │   ├── evening.py            9 PM: deep-read check-ins
+│   ├── daily_video.py        Mon-Sat, after the check-ins: the one-minute video (in place of the 10 AM brief)
 │   ├── podcast.py            Sundays, after the brief: make the podcast and video
 │   └── setup_webhook.py      One-time: register the webhook and command menu with Telegram
 ├── tldr/                     The bot's code
@@ -154,7 +164,7 @@ dailyTLDR/
 ├── evals/
 │   ├── ask_eval.py           Measures how often /ask finds the right article
 │   └── ask_questions.json    ✏️ The test questions and the articles they should find
-├── tests/                    266 automated tests, run on every push
+├── tests/                    294 automated tests, run on every push
 └── data/                     The sent-headline history, updated daily by the bot
 ```
 

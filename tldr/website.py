@@ -30,7 +30,8 @@ from tldr.services import storage
 
 DAYS_SHOWN = 7
 REPO_URL = "https://github.com/akshayawr/dailyTLDR"
-BRIEF_TIME = "10 AM"
+BRIEF_TIME = "10 AM"  # when the brief appears here (on Telegram it's the evening video: see VIDEO_TIME)
+VIDEO_TIME = "9 PM"
 PREVIEW_STORIES = 2       # stories per section in the phone preview
 PREVIEW_TITLE_LENGTH = 72
 
@@ -226,6 +227,7 @@ def build_page(db, today, bot_username=None):
         sources=sources,
         repo=REPO_URL,
         brief_time=BRIEF_TIME,
+        video_time=VIDEO_TIME,
     )
 
 
@@ -236,9 +238,9 @@ PAGE = Template("""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TLDR Daily</title>
-<meta name="description" content="Singapore and world news in two minutes, every day at $brief_time, on Telegram.">
+<meta name="description" content="Singapore and world news in a one-minute video, every evening at $video_time, on Telegram.">
 <meta property="og:title" content="TLDR Daily">
-<meta property="og:description" content="Singapore and world news in two minutes, every day at $brief_time, on Telegram.">
+<meta property="og:description" content="Singapore and world news in a one-minute video, every evening at $video_time, on Telegram.">
 <meta name="theme-color" content="#161d3b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='25' fill='%23f6b93b'/><g stroke='%23f6b93b' stroke-width='9' stroke-linecap='round'><path d='M50 3v13' transform='rotate(0 50 50)'/><path d='M50 3v13' transform='rotate(45 50 50)'/><path d='M50 3v13' transform='rotate(90 50 50)'/><path d='M50 3v13' transform='rotate(135 50 50)'/><path d='M50 3v13' transform='rotate(180 50 50)'/><path d='M50 3v13' transform='rotate(225 50 50)'/><path d='M50 3v13' transform='rotate(270 50 50)'/><path d='M50 3v13' transform='rotate(315 50 50)'/></g></svg>">
 <script>
@@ -663,7 +665,7 @@ PAGE = Template("""<!doctype html>
       </svg>
     </div>
     <h1>TLDR <span>Daily</span></h1>
-    <p class="lede">Singapore + world news in 2 minutes. Lands in your Telegram every day at $brief_time. No doomscrolling.</p>
+    <p class="lede">Singapore + world news in a one-minute video. Lands in your Telegram every evening at $video_time. No doomscrolling.</p>
     <div class="cta">$hero_button</div>
     <p class="fine">Free · no sign-up · unsubscribe anytime with /stop</p>
   </div>
@@ -698,7 +700,7 @@ $episode
     <div class="steps">
       <div class="step"><div class="num">1</div><h3>Tap the button</h3><p>Opens TLDR Daily in Telegram.</p></div>
       <div class="step"><div class="num">2</div><h3>Press Start</h3><p>That's the whole setup.</p></div>
-      <div class="step"><div class="num">3</div><h3>Read at $brief_time</h3><p>Your brief arrives every day.</p></div>
+      <div class="step"><div class="num">3</div><h3>Watch at $video_time</h3><p>Your video arrives every evening, with the full brief a tap away.</p></div>
     </div>
   </div>
 </section>
@@ -722,7 +724,7 @@ $episode
 <footer class="dark">
   <div class="wrap">
     <h2>Stay informed without the scroll</h2>
-    <p class="sub">Free, every day at $brief_time.</p>
+    <p class="sub">Free, every evening at $video_time.</p>
     $footer_button
     <p class="made">
       Headlines and summaries belong to their publishers. Every story links to the original article.<br>

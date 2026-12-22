@@ -43,8 +43,10 @@ ASKS_PER_DAY = 5  # per person, so a few people can't use up the free Gemini quo
 # When the messages arrive, for the bot's replies. The actual times are set in
 # cron-job.org (with backup schedules in .github/workflows, and BRIEF_HOUR in
 # jobs/daily.py) - if you change them there, change them here too.
-BRIEF_TIME = "10 AM"
+BRIEF_TIME = "10 AM"  # the brief is fetched then; on Sundays it's sent then too
 CHECKIN_TIME = "9 PM"
+CHECKIN_HOUR = 21
+VIDEO_TIME = "about 9 PM"  # the daily video, Monday to Saturday, after the check-ins (see jobs/daily_video.py)
 
 # The commands in the chat's Menu button (jobs/setup_webhook.py sends this list to
 # Telegram). It's short on purpose: the rest are in MORE_COMMANDS.
@@ -75,11 +77,13 @@ OWNER_COMMANDS = [
 
 HELP_TEXT = (
     "☀️ <b>TLDR Daily</b>\n\n"
-    f"Every day at {BRIEF_TIME} I send you 3 Singapore and 3 world headlines.\n\n"
+    f"Every evening at {VIDEO_TIME} I send you a one-minute video of the day's top news. "
+    "Tap 📰 under it for the full brief: 3 Singapore and 3 world headlines. "
+    f"On Sundays the brief comes at {BRIEF_TIME} instead, with a recap of the week.\n\n"
     "To help the news actually stick:\n"
-    "🧠 I'll ask what you remember about yesterday's big story. Reply in your own words, "
+    "🧠 I'll ask what you remember about one of the day's stories. Reply in your own words, "
     "then I'll show you what it was really about.\n"
-    f"📖 Tap <b>Pick one to read</b> on the brief, and I'll check in at {CHECKIN_TIME}.\n"
+    f"📖 Tap <b>Pick one to read</b> on the brief, and I'll check in at {CHECKIN_TIME} to hear what you took away.\n"
     "🔖 Tap <b>Save for later</b> to add a story to your reading list (/saved).\n"
     "✍️ Each day you write a takeaway adds to your streak.\n\n"
     "To help the news make sense:\n"
@@ -220,15 +224,16 @@ def start(chat_id, db, bot_token):
     hello = f"👋 Hi {escape(name, quote=False)}!" if name else "👋 Hi!"
 
     if storage.is_subscribed(db, chat_id):
-        text = f"{hello} You're already subscribed. Your next brief arrives at {BRIEF_TIME}."
+        text = f"{hello} You're already subscribed. Your next video arrives at {VIDEO_TIME}."
     elif storage.count_subscribers(db) >= MAX_SUBSCRIBERS:
         text = f"{hello} Sorry, TLDR Daily is full right now. Please try again another day."
     else:
         storage.subscribe(db, chat_id)
         storage.log_event(db, "join", today_in_singapore().isoformat())
         text = (f"{hello} You're subscribed to <b>TLDR Daily</b>.\n\n"
-                f"Every day at {BRIEF_TIME} you'll get 3 Singapore and 3 world headlines. "
-                "Tap a story's number for the key paragraphs, right here in the chat.\n\n"
+                f"Every evening at {VIDEO_TIME} you'll get a one-minute video of the day's top news. "
+                "Tap 📰 under it for the full brief, and a story's number for its key paragraphs, "
+                "right here in the chat.\n\n"
                 "Want today's now? Send /today. Changed your mind? Send /stop.")
     send_message(bot_token, chat_id, text)
 
@@ -446,6 +451,7 @@ def handle_button(callback, db, bot_token):
         "story:2026-12-08:world:1" - follow (or stop following) that story
         "unstory:0"       - stop following the 1st story in your /follow list
         "episode:audio:2026-12-13" - send me that Sunday's podcast (or "video")
+        "brief:2026-12-22" - send the brief that was kept back for that day's video
     """
     chat_id = callback["message"]["chat"]["id"]
     data = callback.get("data", "")
@@ -486,6 +492,15 @@ def handle_button(callback, db, bot_token):
         _, kind, day = data.split(":")
         answer_button(bot_token, callback["id"],
                       episodes.tapped(db, bot_token, chat_id, kind, day, today_in_singapore()))
+    elif data.startswith("brief:"):
+        day = data.split(":")[1]
+        if episodes.send_held_brief(db, bot_token, chat_id, day):
+            answer_button(bot_token, callback["id"])
+        elif day == today_in_singapore().isoformat():  # you got it this morning after all
+            answer_button(bot_token, callback["id"])
+            send_today(chat_id, db, bot_token)
+        else:
+            answer_button(bot_token, callback["id"], "That brief is too old now (I keep them for 8 days).")
     elif data.startswith("done:"):
         saved = storage.load_saved(db, chat_id)
         storage.save_saved(db, chat_id, reading_list.remove_story(saved, int(data.split(":")[1])))
@@ -576,6 +591,8 @@ def save_pick(chat_id, db, bot_token, section, index):
     storage.save_pick(db, chat_id, today, headline)
 
     title = escape(headline["title"], quote=False)
+    # Picked after tonight's check-in (as happens with the evening video): then it's tomorrow's.
+    when = CHECKIN_TIME if datetime.now(SINGAPORE_TIME).hour < CHECKIN_HOUR else f"{CHECKIN_TIME} tomorrow"
     text = (f"📖 Good pick: <b>{title}</b>\n\n"
-            f"Take your time with it. I'll check in at {CHECKIN_TIME} to hear what you took away.")
+            f"Take your time with it. I'll check in at {when} to hear what you took away.")
     send_message(bot_token, chat_id, text, [[{"text": "Open the article", "url": headline["link"]}]])

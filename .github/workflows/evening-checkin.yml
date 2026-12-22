@@ -1,5 +1,6 @@
 # Runs jobs/evening.py every night: if you picked a story to read properly that
-# day, the bot asks you to sum it up in one line.
+# day, the bot asks you to sum it up in one line. Then, Monday to Saturday, it
+# makes the daily video (see daily-video.yml).
 
 name: Evening Check-in
 
@@ -24,6 +25,8 @@ concurrency:
 jobs:
   check-in:
     runs-on: ubuntu-latest
+    outputs:
+      video: ${{ steps.check-in.outputs.video }}  # "yes" if the check-ins just went out, and it isn't Sunday
     steps:
       - name: Download the code
         uses: actions/checkout@v4
@@ -38,6 +41,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Send the check-in
+        id: check-in
         run: python -m jobs.evening
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -45,3 +49,12 @@ jobs:
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           FORCE: ${{ inputs.force && '1' || '' }}
+
+  # Once the check-ins are out: the daily video.
+  video:
+    needs: check-in
+    if: needs.check-in.outputs.video == 'yes'
+    uses: ./.github/workflows/daily-video.yml
+    with:
+      daily_run: true
+    secrets: inherit
