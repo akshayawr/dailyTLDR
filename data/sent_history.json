@@ -1,68 +1,4 @@
 {
-  "2026-12-15": [
-    {
-      "blurb": "Information from flights completed on or after Aug 1 was not affected, and the stolen data did not contain image files.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/changi-airport-group-data-breach-stolen-data-aug-1-6716391",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "Stolen passenger data linked to flights before Aug 1: Changi Airport Group"
-    },
-    {
-      "blurb": "The Public Accounts Committee noted recurring lapses across government agencies and recognised that some underlying challenges were structural in nature.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/ago-report-hdb-season-parking-6715436",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "HDB to seek approval to write off S$970,000 in under-collected season parking fees: PAC report"
-    },
-    {
-      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-15-live-blog-6714816",
-      "tags": [],
-      "title": "CNA Now: India, Vietnam ink trade deals with US at G20 summit, plus other news as it happens"
-    },
-    {
-      "blurb": "Speaking to the gathering of world leaders by video link, Putin also blasts Western sanctions against Russia.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cwe9kepe14mdo?at_medium=RSS&at_campaign=rss",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'"
-    },
-    {
-      "blurb": "Zineb Bentahila’s new role marks a step toward closer ties between the two countries days after Israel swore in a new government",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/world/2026/dec/14/morocco-appoints-first-israel-ambassador",
-      "tags": [],
-      "title": "Morocco appoints first ambassador to Israel to deepen ties"
-    },
-    {
-      "blurb": "Dozens are believed to be trapped as the quake in Gansu collapsed buildings and homes.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/c6p9d30727jro?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "China earthquake kills 61 as rescuers search for survivors in freezing weather"
-    }
-  ],
   "2026-12-16": [
     {
       "blurb": "Dyson saw a \"steep\" increase in consumer complaints after its supplier altered the manufacturing process for the capacitors used in some cordless vacuum...",
@@ -428,6 +364,69 @@
       "link": "https://www.bbc.co.uk/news/articles/cxnvvyqjeldzo?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says"
+    }
+  ],
+  "2026-12-22": [
+    {
+      "blurb": "Mr Gafoor most recently served as Singapore's Permanent Representative to the United Nations in New York, a position he held for 10 years.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/singapore-ambassador-us-burhan-gafoor-6729531",
+      "tags": [],
+      "title": "Veteran diplomat Burhan Gafoor appointed Singapore Ambassador to US"
+    },
+    {
+      "blurb": "The Marks & Spencer outlet at Raffles City Shopping Centre first opened in 1986.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/lifestyle/living/marks-spencer-raffles-city-closure-6729271",
+      "tags": [],
+      "title": "Marks & Spencer to close Raffles City outlet on Dec 31"
+    },
+    {
+      "blurb": "The figures come after an SBS Transit bus driver was punched twice by a passenger whom she had reminded to pay his fare.",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/public-transport-worker-physical-abuse-case-bus-captains-6730091",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "33 cases of physical abuse against public transport workers reported in first 11 months of 2026"
+    },
+    {
+      "blurb": "Lawmakers have been increasingly concerned in recent weeks about the US maintaining its edge over China in the battle for chip technology.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/ckq66r34m9z0o?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "US Congress passes AI chip export restrictions in wake of Nvidia scandal"
+    },
+    {
+      "blurb": "Singer’s hits had a mix of Nubian melodies and rhythms influenced by pop, jazz, reggae and other genres",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/world/2026/dec/21/mohamed-mounir-singer-king-of-egyptian-pop-dies",
+      "tags": [],
+      "title": "King of Egyptian pop Mohamed Mounir dies aged 72"
+    },
+    {
+      "blurb": "Zaporizhzhia is closer to the front line than any other major Ukrainian city, and has recently seen a sharp increase in deadly attacks.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cqrkkm5v2038o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Ukrainians in 'tormented city' see life upended by Russian strikes"
     }
   ]
 }
