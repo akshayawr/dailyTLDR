@@ -1,63 +1,4 @@
 {
-  "2026-12-17": [
-    {
-      "blurb": "The framework charts the next phase of cooperation between the two countries, signalling their aim to deepen collaboration in areas such as emerging...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/singapore-canada-ink-economic-partnership-framework-deepen-ties-in-6-areas-6721721",
-      "tags": [],
-      "title": "Singapore, Canada ink economic partnership framework to deepen ties in 6 areas"
-    },
-    {
-      "blurb": "Indonesian Vice-President Andi Amran Sulaimanin was inaugurated on Friday after his predecessor Gibran Rakabuming Raka resigned last month",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/dpm-gan-congratulates-new-indonesian-vice-president-andi-amran-sulaiman-6720201",
-      "tags": [],
-      "title": "DPM Gan congratulates new Indonesian Vice-President Andi Amran Sulaiman"
-    },
-    {
-      "blurb": "The visit reaffirms the longstanding and warm relations between Singapore and Canada and reflects both countries’ commitment to deepen bilateral cooperation,...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/pm-wong-first-visit-canada-bilateral-6720096",
-      "tags": [],
-      "title": "PM Wong to make first visit to Canada from Dec 16 to 17, framework on future bilateral ties expected"
-    },
-    {
-      "blurb": "The Israeli military says the Nepalese peacekeepers were killed when artillery fire “inadvertently” hit a UN position in the Golan Heights.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/c6j9mkke711no?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Four UN peacekeepers killed by Israeli artillery in southern Syria, agency says"
-    },
-    {
-      "blurb": "Delayed report claims United Arab Emirates armed factions and mercenaries in defiance of UN arms embargo",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/world/2026/dec/16/uk-diplomats-united-nations-report-uae-sudan-civil-war",
-      "tags": [],
-      "title": "UK diplomats call for release of UN report on UAE’s role in Sudan civil war"
-    },
-    {
-      "blurb": "Over 2,000 prisoners-of-war were swapped between Tuesday and Wednesday in Belarus - the largest exchange of its kind since the start of Russia's war.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cwdr18prkzj2o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "US envoys Kushner and Witkoff attend largest Ukraine-Russia prisoner swap"
-    }
-  ],
   "2026-12-18": [
     {
       "blurb": "SBS Transit said that the bus driver sustained a swollen eye and a chipped tooth and was taken to hospital for treatment.",
@@ -432,6 +373,73 @@
       "link": "https://www.theguardian.com/us-news/2026/dec/22/homeland-security-somali-refugees-leave-or-be-deported",
       "tags": [],
       "title": "US homeland security orders Somali refugees to leave country or be deported"
+    }
+  ],
+  "2026-12-24": [
+    {
+      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-24-live-blog-6733876",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "CNA Now: Police 'did what was necessary' to stop bus driver, says Shanmugam, plus other news as it happens"
+    },
+    {
+      "blurb": "Given the “serious threat to public safety” posed by the ramming of multiple vehicles, officers from the Special Operations Command were deployed to intervene,...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/bus-collisions-bke-cte-police-chase-expressway-shots-fired-6734616",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "Bus driver who drove ‘dangerously’ along expressways, ramming into vehicles, dies after being shot by police"
+    },
+    {
+      "blurb": "Police said the bus driver is believed to have a history of mental illness and that there is currently no evidence to suggest that this was an act of terror.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/bus-collisions-bke-expressway-police-chase-6734371",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "Bus stopped on BKE after police chase and multiple collisions; shots fired"
+    },
+    {
+      "blurb": "Those killed include a mother and her two daughters in Zaporizhzhia, as a sustained attack on Kyiv cut power to thousands.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cqgkk722013zo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Russian strikes kill at least 14 in Ukraine as Christmas ceasefire approaches"
+    },
+    {
+      "blurb": "Boston judge temporarily halts move until January while he considers legal challenge brought by advocacy groups",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/us-news/2026/dec/23/judge-blocks-somali-refugee-deportations-trump",
+      "tags": [],
+      "title": "Trump administration blocked from deporting Somali immigrants admitted as refugees"
+    },
+    {
+      "blurb": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "US and China agree to extend trade truce by six months"
     }
   ]
 }
