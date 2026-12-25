@@ -1,67 +1,4 @@
 {
-  "2026-12-18": [
-    {
-      "blurb": "SBS Transit said that the bus driver sustained a swollen eye and a chipped tooth and was taken to hospital for treatment.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/sbs-transit-bus-driver-punched-twice-passenger-after-reminding-him-pay-fare-6722791",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "SBS Transit bus driver punched twice by passenger after reminding him to pay fare"
-    },
-    {
-      "blurb": "Customer information that may have been affected includes names, email addresses, mobile numbers, and order and product details.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/robinsons-data-breach-loyalty-programme-yotpo-6722576",
-      "tags": [],
-      "title": "Robinsons’ loyalty programme service provider hit by data breach"
-    },
-    {
-      "blurb": "The two PMs said service delivery is a priority for their governments' digital transformation.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/politics/spore-canada-keen-to-use-tech-and-ai-to-improve-public-services-will-share-lessons",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "S’pore, Canada keen to use tech and AI to improve public services, will share lessons"
-    },
-    {
-      "blurb": "The rare rebuke of Trump came hours after he vetoed the bill, arguing it put victims' privacy at risk and opened officials to legal \"attack\".",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cqj9mmre7v1mo?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "New Epstein files bill becomes law after US Congress overrides Trump veto"
-    },
-    {
-      "blurb": "The new civilian police force is a step towards security arrangements to replace Hamas rule in the territory",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/world/2026/dec/17/gaza-police-egypt-trump",
-      "tags": [],
-      "title": "Egypt to train new police force in Gaza after deal with Trump’s Board of Peace"
-    },
-    {
-      "blurb": "The Senate impeachment court convicts the 48-year-old of unexplained wealth.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/ck9d77qdlw15o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Sara Duterte ousted as Philippines vice-president and banned from politics"
-    }
-  ],
   "2026-12-19": [
     {
       "blurb": "Victims were persuaded to share screens during video calls, exposing Ticketmaster login details that let scammers access accounts and transfer tickets.",
@@ -440,6 +377,68 @@
         "🌐 Big picture"
       ],
       "title": "US and China agree to extend trade truce by six months"
+    }
+  ],
+  "2026-12-25": [
+    {
+      "blurb": "Information accessed includes names, contact details, NRIC numbers, ages and administrative codes for chronic diseases.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/nhg-cybersecurity-incident-personal-data-synpaxe-6735791",
+      "tags": [],
+      "title": "Personal data of about 1.1 million people accessed in NHG Health cyber breach"
+    },
+    {
+      "blurb": "The fire involved the contents of a bedroom in a unit on the sixth floor.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/three-taken-to-hospital-120-people-evacuated-after-fire-breaks-out-at-teban-gardens-hdb-flat",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "Three taken to hospital, 120 people evacuated after fire breaks out at Teban Gardens HDB flat"
+    },
+    {
+      "blurb": "At least 21 people were injured when a bus driver barrelled down two expressways and rammed into multiple vehicles.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/bus-rampage-what-we-know-so-far",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "Bus rampage in S’pore: What we know so far"
+    },
+    {
+      "blurb": "The Ukrainian leader said the situation was \"calm in most sectors\" while his Russian counterpart said \"minor violations\" were of \"no significant consequence\".",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cmvggevxrdzno?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Zelensky and Putin say truce largely holding as Ukraine and allies call for extension"
+    },
+    {
+      "blurb": "Troops near Sumy tell the BBC they won't hesitate to act if Russian forces appear to be preparing to attack.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cmd77n2q87qno?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "'We're on constant combat alert': Uneasy Christmas near Ukraine front line as ceasefire begins"
+    },
+    {
+      "blurb": "Reactivated fault challenges long-held assumptions and offers geologists rare look at how continental rifts form",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/science/2026/dec/23/a-37bn-year-old-continental-core-in-botswana-is-rewriting-plate-tectonics",
+      "tags": [],
+      "title": "A 3.7bn-year-old continental core in Botswana is rewriting plate tectonics"
     }
   ]
 }
