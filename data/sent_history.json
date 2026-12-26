@@ -1,65 +1,4 @@
 {
-  "2026-12-19": [
-    {
-      "blurb": "Victims were persuaded to share screens during video calls, exposing Ticketmaster login details that let scammers access accounts and transfer tickets.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/bts-concert-ticket-scam-ticketmaster-6726546",
-      "tags": [],
-      "title": "Scammers posing as buyers steal BTS concert tickets from Ticketmaster accounts; at least S$5,000 lost"
-    },
-    {
-      "blurb": "Reports on the tax savings of major US companies booking profits in Singapore have prompted questions about the new global minimum tax.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/us-companies-tax-savings-profit-shifting-6723341",
-      "tags": [
-        "💰 Your wallet"
-      ],
-      "title": "Billions in tax savings for US multinationals in Singapore do not prove profit shifting, tax experts say"
-    },
-    {
-      "blurb": "Social media feeds flooded with AI slop threaten to drive away users, advertisers and creators.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/tech/social-media-platforms-clamp-down-on-ai-slop-even-as-they-fuel-its-rise",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Social media platforms clamp down on AI slop, even as they fuel its rise"
-    },
-    {
-      "blurb": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/ck1l00re22gyo?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO"
-    },
-    {
-      "blurb": "Filimon Ghirmay had sought refuge in US and was deported despite being granted protection against removal",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/us-news/2026/dec/18/equatorial-guinea-eritrea-us-deportation",
-      "tags": [],
-      "title": "Equatorial Guinea could send man deported by US back to Eritrea, UN warns"
-    },
-    {
-      "blurb": "Gannon Ken Van Dyke was acquitted on four other charges, including using confidential information unlawfully to bet on the Venezuelan leader's capture.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cwkgrrjdgek1o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "US soldier found guilty of wire fraud in $400,000 bet on Maduro's ouster"
-    }
-  ],
   "2026-12-20": [
     {
       "blurb": "The agency is also exploring whether its forecasting capabilities can be extended to other infectious diseases, as part of efforts to strengthen Singapore's...",
@@ -439,6 +378,70 @@
       "link": "https://www.theguardian.com/science/2026/dec/23/a-37bn-year-old-continental-core-in-botswana-is-rewriting-plate-tectonics",
       "tags": [],
       "title": "A 3.7bn-year-old continental core in Botswana is rewriting plate tectonics"
+    }
+  ],
+  "2026-12-26": [
+    {
+      "blurb": "A replacement flight was also delayed after a minor dent was detected on the aircraft's door.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/sia-flight-delhi-returns-singapore-due-landing-gear-door-issue-6736996",
+      "tags": [],
+      "title": "SIA flight to Delhi returns to Singapore due to landing gear door issue"
+    },
+    {
+      "blurb": "The toy had vanished a few weeks ago somewhere in Changi Airport or Jewel Changi Airport.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/christmas-reunion-jasmin-lau-celebrates-return-of-sons-purple-penguin-plushie",
+      "tags": [
+        "🇸🇬 SG life"
+      ],
+      "title": "‘Christmas reunion’: Jasmin Lau celebrates return of son’s purple penguin plushie"
+    },
+    {
+      "blurb": "Two people who were nearby helped alert residents to the fire and assisted with evacuation efforts before firefighters arrived.",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/teban-gardens-fire-christmas-morning-scdf-6736896",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "120 evacuated from Teban Gardens HDB block after Christmas morning fire"
+    },
+    {
+      "blurb": "Kyiv Mayor Vitaly Klitschko reported explosions in the city, urging residents to shelter.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cqlyyvv34eydo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Russia launches missile attack on Kyiv after Christmas ceasefire expires"
+    },
+    {
+      "blurb": "Trump has acknowledged that the legislation would \"likely cause a large-scale trade war, and worse\".",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c9x22ny8pjpno?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "China warns of global economic chaos over US chip law"
+    },
+    {
+      "blurb": "The northeast has been hardest hit, and more than 2,700 flights have been delayed and 400 cancelled so far.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/ck055pjm7gyno?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "US storms leave thousands without power and travel disrupted on Christmas Day"
     }
   ]
 }
