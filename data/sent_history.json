@@ -1,66 +1,4 @@
 {
-  "2026-12-21": [
-    {
-      "blurb": "The senior minister says Singapore is also considering legislative changes to tighten conditions over chips, though any new laws against illicit trade would be...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/megaspeed-agc-shanmugam-inspector-chips-6725761",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Singapore authorities to take further action against Megaspeed, company inspector to be appointed: Shanmugam"
-    },
-    {
-      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-21-live-blog-6725346",
-      "tags": [],
-      "title": "CNA Now: Barisan Nasional withdraws support for Malaysia's unity government, and other news as it happens"
-    },
-    {
-      "blurb": "The Government’s priority is to understand the new US licensing regime and give assurance that access remains available, she said.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/upholding-spores-reputation-essential-for-continued-access-to-advanced-chips-josephine-teo",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "Upholding reputation essential for continued access to advanced chips for S’pore’s AI plans: Minister"
-    },
-    {
-      "blurb": "The protest by the armed group's supporters comes amid the worst confrontation with the Lebanese state in almost two decades.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cq3dd9xlz8x9o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut"
-    },
-    {
-      "blurb": "The Indigenous minority has condemned researchers for publishing traditional knowledge without consent",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/environment/2026/dec/20/indigenous-ogiek-minority-kenya-selfmedicating-elephants-research",
-      "tags": [],
-      "title": "Kenya’s Ogiek people accuse scientists of ‘robbery’ over study on self-medicating elephants"
-    },
-    {
-      "blurb": "Services across the bridge have been suspended as officials inspect the structure for damage.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cxnvvyqjeldzo?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Fresh strikes on Putin's Crimean Bridge halt rail traffic, Ukraine says"
-    }
-  ],
   "2026-12-22": [
     {
       "blurb": "Mr Gafoor most recently served as Singapore's Permanent Representative to the United Nations in New York, a position he held for 10 years.",
@@ -444,6 +382,73 @@
       "link": "https://www.bbc.co.uk/news/articles/cw5yy4l24873o?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "Hezbollah's top military commander targeted in air strike, Israel says"
+    }
+  ],
+  "2026-12-28": [
+    {
+      "blurb": "More research involving older Singaporeans on why they watch AI micro-dramas and whether their viewing affects their sleep and relationships would be useful,...",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/commentary/seniors-ai-dramas-social-media-addiction-scams-6731081",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Commentary: My father spends hours watching AI dramas. Should I be worried?"
+    },
+    {
+      "blurb": "About 1,160 web banking users were affected, of whom 138 incurred unauthorised fund transfers.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/maybank-singapore-cyberattack-what-customers-need-to-know",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Maybank Singapore cyberattack: What customers need to know"
+    },
+    {
+      "blurb": "Analysts expect overall prices to cool with bumper supply.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/housing/nearly-19000-hdb-flats-to-hit-mop-in-2027-many-in-yishun-tampines-punggol",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "Nearly 19,000 HDB flats to hit MOP in 2027; many in Yishun, Tampines, Punggol"
+    },
+    {
+      "blurb": "People started pushing at the entrance of the venue, resulting in some falling and being trampled on, witnesses say.",
+      "covered_by": [
+        "BBC",
+        "Guardian"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cv5yye85lrrro?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "More than 20 killed in crush at Cameroon stadium before Tiakola concert"
+    },
+    {
+      "blurb": "It marks the most significant Israeli attack on Hezbollah since Gadi Eisenkot became prime minister earlier this month.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cw5yy4l24873o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Funeral held for Hezbollah commander killed in Israeli strike"
+    },
+    {
+      "blurb": "Student List candidate Radomir Saičić secured 83.7% of the vote, according to preliminary data from pollster CRTA.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cw2447qzr0vro?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture",
+        "🎓 Students"
+      ],
+      "title": "Serbia's student-led movement declares victory in presidential election"
     }
   ]
 }
