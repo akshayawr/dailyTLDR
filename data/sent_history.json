@@ -1,67 +1,4 @@
 {
-  "2026-12-22": [
-    {
-      "blurb": "Mr Gafoor most recently served as Singapore's Permanent Representative to the United Nations in New York, a position he held for 10 years.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/singapore-ambassador-us-burhan-gafoor-6729531",
-      "tags": [],
-      "title": "Veteran diplomat Burhan Gafoor appointed Singapore Ambassador to US"
-    },
-    {
-      "blurb": "The Marks & Spencer outlet at Raffles City Shopping Centre first opened in 1986.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/lifestyle/living/marks-spencer-raffles-city-closure-6729271",
-      "tags": [],
-      "title": "Marks & Spencer to close Raffles City outlet on Dec 31"
-    },
-    {
-      "blurb": "The figures come after an SBS Transit bus driver was punched twice by a passenger whom she had reminded to pay his fare.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/public-transport-worker-physical-abuse-case-bus-captains-6730091",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "33 cases of physical abuse against public transport workers reported in first 11 months of 2026"
-    },
-    {
-      "blurb": "Lawmakers have been increasingly concerned in recent weeks about the US maintaining its edge over China in the battle for chip technology.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/ckq66r34m9z0o?at_medium=RSS&at_campaign=rss",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "US Congress passes AI chip export restrictions in wake of Nvidia scandal"
-    },
-    {
-      "blurb": "Singer’s hits had a mix of Nubian melodies and rhythms influenced by pop, jazz, reggae and other genres",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/world/2026/dec/21/mohamed-mounir-singer-king-of-egyptian-pop-dies",
-      "tags": [],
-      "title": "King of Egyptian pop Mohamed Mounir dies aged 72"
-    },
-    {
-      "blurb": "Zaporizhzhia is closer to the front line than any other major Ukrainian city, and has recently seen a sharp increase in deadly attacks.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cqrkkm5v2038o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Ukrainians in 'tormented city' see life upended by Russian strikes"
-    }
-  ],
   "2026-12-23": [
     {
       "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
@@ -449,6 +386,67 @@
         "🎓 Students"
       ],
       "title": "Serbia's student-led movement declares victory in presidential election"
+    }
+  ],
+  "2026-12-29": [
+    {
+      "blurb": "After the Lao Huo Tang founder sold eight Bu by Shen Xi herbal soup outlets to his long-time friends in a takeover agreement for S$640,000, the business ran...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/lao-huo-tang-founder-win-suit-bu-shen-xi-6739316",
+      "tags": [],
+      "title": "Lao Huo Tang founder and daughter win S$100,000 in lawsuit against former business associates"
+    },
+    {
+      "blurb": "Names, phone numbers, encrypted NRIC numbers and dates of birth were among the personal information potentially affected, preliminary investigations found.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/mount-alvernia-hospital-data-breach-patient-records-6739411",
+      "tags": [],
+      "title": "About 12,300 Mount Alvernia Hospital patient records potentially compromised in IT security incident"
+    },
+    {
+      "blurb": "This will be the first time in 20 years the speech is delivered by the second finance minister and not the minister.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/second-finance-minister-jeffrey-siow-to-deliver-budget-2027-speech-on-feb-12",
+      "tags": [
+        "💰 Your wallet"
+      ],
+      "title": "Second Finance Minister Jeffrey Siow to deliver Budget 2027 speech on Feb 12"
+    },
+    {
+      "blurb": "Far more concertgoers arrived at the Ngoa-Ekelle military stadium than the venue had capacity for, a government minister says.",
+      "covered_by": [
+        "BBC",
+        "Guardian"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c3n0019vj08do?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Organisers detained after 21 die at Tiakola concert crush in Cameroon"
+    },
+    {
+      "blurb": "Hasina’s failed homecoming exposes India’s risky bet on the Awami League and strains ties with Dhaka.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c68jj8vmkvpko?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Hasina's foiled homecoming tests India's gamble on Bangladesh"
+    },
+    {
+      "blurb": "Ex-colonisers continue to benefit from international debt system that subjugates poorer counties, new book argues",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/news/2026/dec/28/former-imperial-powers-accused-perpetuating-colonialism",
+      "tags": [],
+      "title": "‘It never ended’: former imperial powers accused of perpetuating colonialism"
     }
   ]
 }
