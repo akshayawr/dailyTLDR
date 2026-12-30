@@ -1,69 +1,4 @@
 {
-  "2026-12-23": [
-    {
-      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-23-live-blog-6731266",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "CNA Now: US tech stocks down as Bill on chip export restrictions passes, plus other news as it happens"
-    },
-    {
-      "blurb": "IRAS said that all its tax notices and letters are deposited in the myTax portal.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/received-an-e-mail-about-a-revised-tax-bill-it-could-be-a-scam",
-      "tags": [
-        "💰 Your wallet"
-      ],
-      "title": "Received an e-mail about a revised tax bill? It could be a scam"
-    },
-    {
-      "blurb": "The fares were determined \"based on ridership studies and financial modelling, taking into account projected passenger demand\", said RTS Operations.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/asia/johor-bahru-singapore-rts-link-6731496",
-      "tags": [
-        "💰 Your wallet"
-      ],
-      "title": "RTS Link fares set at S$9 from Singapore, RM9 from Johor Bahru"
-    },
-    {
-      "blurb": "Maradona died while recovering at home from brain surgery to remove a blood clot.",
-      "covered_by": [
-        "BBC",
-        "Guardian"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cq9vvpgzyl84o?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Six members of Maradona's medical team guilty of contributing to his death"
-    },
-    {
-      "blurb": "Critics say the $25m price tag is a fraction of the value of the Red Cross headquarters, while the Trump administration says it followed the law.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/ck5yy3p0py7qo?at_medium=RSS&at_campaign=rss",
-      "tags": [
-        "💰 Your wallet"
-      ],
-      "title": "Trump confirms deal to sell historic property near White House to his library foundation"
-    },
-    {
-      "blurb": "Department, led by Markwayne Mullin, said Somali nationals had until 15 February to leave",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/us-news/2026/dec/22/homeland-security-somali-refugees-leave-or-be-deported",
-      "tags": [],
-      "title": "US homeland security orders Somali refugees to leave country or be deported"
-    }
-  ],
   "2026-12-24": [
     {
       "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
@@ -447,6 +382,66 @@
       "link": "https://www.theguardian.com/news/2026/dec/28/former-imperial-powers-accused-perpetuating-colonialism",
       "tags": [],
       "title": "‘It never ended’: former imperial powers accused of perpetuating colonialism"
+    }
+  ],
+  "2026-12-30": [
+    {
+      "blurb": "Get ready to say goodbye to 2026 with fireworks and festivities at Sentosa, The Kallang, Marina Bay and six heartland locations across Singapore.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/lifestyle/living/where-watch-new-year-fireworks-singapore-2027-6740611",
+      "tags": [],
+      "title": "Ring in 2027: Where to enjoy fireworks and countdown festivities across Singapore"
+    },
+    {
+      "blurb": "Fish and milk were found in the dumplings but they were not declared on the food packaging label.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/sfa-song-fish-recall-prawn-cucumber-dumplings-milk-fish-6741341",
+      "tags": [],
+      "title": "Song Fish recalls prawn and cucumber dumplings over undeclared allergens"
+    },
+    {
+      "blurb": "Delivering the Budget is one of the most visible responsibilities in Cabinet and giving it to the second finance minister early in his political career shows...",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/jeffrey-siow-budget-2027-growing-political-stature-spotlight-6741551",
+      "tags": [
+        "💰 Your wallet"
+      ],
+      "title": "All eyes on Jeffrey Siow as Budget 2027 puts his growing political stature in spotlight: Analysts"
+    },
+    {
+      "blurb": "UN Secretary General António Guterres accused the US of breaching international law with the strike.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cm4gg0p7ljnyo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "US defends attack on Cuba after fierce criticism from China and Russia at emergency UN meeting"
+    },
+    {
+      "blurb": "The BBC's Tom Bateman explains how the emergency UN meeting seemed to put distance between US and its European allies.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/videos/cvgll0pk1pzzo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Cuba backlash puts distance between US and European allies"
+    },
+    {
+      "blurb": "Spinning has evolved from gangland pursuit to family-friendly official motorsport and international attention",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/world/2026/dec/28/south-africa-spinning-motorsport",
+      "tags": [],
+      "title": "‘Controlled chaos’: the South African spinners looking to take motorsport to new heights"
     }
   ]
 }
