@@ -1,71 +1,4 @@
 {
-  "2026-12-24": [
-    {
-      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-24-live-blog-6733876",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "CNA Now: Police 'did what was necessary' to stop bus driver, says Shanmugam, plus other news as it happens"
-    },
-    {
-      "blurb": "Given the “serious threat to public safety” posed by the ramming of multiple vehicles, officers from the Special Operations Command were deployed to intervene,...",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/bus-collisions-bke-cte-police-chase-expressway-shots-fired-6734616",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "Bus driver who drove ‘dangerously’ along expressways, ramming into vehicles, dies after being shot by police"
-    },
-    {
-      "blurb": "Police said the bus driver is believed to have a history of mental illness and that there is currently no evidence to suggest that this was an act of terror.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/bus-collisions-bke-expressway-police-chase-6734371",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "Bus stopped on BKE after police chase and multiple collisions; shots fired"
-    },
-    {
-      "blurb": "Those killed include a mother and her two daughters in Zaporizhzhia, as a sustained attack on Kyiv cut power to thousands.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cqgkk722013zo?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Russian strikes kill at least 14 in Ukraine as Christmas ceasefire approaches"
-    },
-    {
-      "blurb": "Boston judge temporarily halts move until January while he considers legal challenge brought by advocacy groups",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/us-news/2026/dec/23/judge-blocks-somali-refugee-deportations-trump",
-      "tags": [],
-      "title": "Trump administration blocked from deporting Somali immigrants admitted as refugees"
-    },
-    {
-      "blurb": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "US and China agree to extend trade truce by six months"
-    }
-  ],
   "2026-12-25": [
     {
       "blurb": "Information accessed includes names, contact details, NRIC numbers, ages and administrative codes for chronic diseases.",
@@ -442,6 +375,70 @@
       "link": "https://www.theguardian.com/world/2026/dec/28/south-africa-spinning-motorsport",
       "tags": [],
       "title": "‘Controlled chaos’: the South African spinners looking to take motorsport to new heights"
+    }
+  ],
+  "2026-12-31": [
+    {
+      "blurb": "Second Minister for Finance Jeffrey Siow has taken on more responsibilities in the Finance Ministry and has been closely involved in the preparations for next...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/jeffrey-siow-budget-2027-lawrence-wong-6743116",
+      "tags": [
+        "💰 Your wallet"
+      ],
+      "title": "'Timely' for Jeffrey Siow to helm Budget 2027: PM Wong"
+    },
+    {
+      "blurb": "The affected services are the Electronic Driver Data Information and Enquiry System and the Suspicious Transaction Reporting Office's Online Notices and...",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/spf-e-services-cybersecurity-incident-personal-information-6743491",
+      "tags": [],
+      "title": "Two SPF e-services hit by cybersecurity incident; personal information of more than 200 people accessed"
+    },
+    {
+      "blurb": "Stay on top of the day's biggest stories with CNA Now, which brings you breaking news and major developments from Singapore and around the world.",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/cna-now-dec-31-live-blog-6743041",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "CNA Now: Maybank to open six branches on New Year's Day amid cyberattack fallout, plus other news as it happens"
+    },
+    {
+      "blurb": "The New Year truce, which is due to remain in place until the evening of 1 January, follows deadly strikes from both sides.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Second 48-hour ceasefire between Ukraine and Russia takes effect"
+    },
+    {
+      "blurb": "The Cuban president strikes a defiant note two days after the US military launched an attack against a shipyard in Havana.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c5y448l1mv9ko?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Cuba 'will not kneel before the empire', President Díaz-Canel says"
+    },
+    {
+      "blurb": "The two potential presidential contenders have to balance Trump’s legacy-defining ambitions with a frustrated Republican base.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c9gkkg7pr32no?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Analysis: Vance and Rubio navigate 2028 election tightrope after Cuba attack"
     }
   ]
 }
