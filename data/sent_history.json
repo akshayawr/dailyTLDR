@@ -1,66 +1,4 @@
 {
-  "2026-12-25": [
-    {
-      "blurb": "Information accessed includes names, contact details, NRIC numbers, ages and administrative codes for chronic diseases.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/nhg-cybersecurity-incident-personal-data-synpaxe-6735791",
-      "tags": [],
-      "title": "Personal data of about 1.1 million people accessed in NHG Health cyber breach"
-    },
-    {
-      "blurb": "The fire involved the contents of a bedroom in a unit on the sixth floor.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/three-taken-to-hospital-120-people-evacuated-after-fire-breaks-out-at-teban-gardens-hdb-flat",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "Three taken to hospital, 120 people evacuated after fire breaks out at Teban Gardens HDB flat"
-    },
-    {
-      "blurb": "At least 21 people were injured when a bus driver barrelled down two expressways and rammed into multiple vehicles.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/bus-rampage-what-we-know-so-far",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "Bus rampage in S’pore: What we know so far"
-    },
-    {
-      "blurb": "The Ukrainian leader said the situation was \"calm in most sectors\" while his Russian counterpart said \"minor violations\" were of \"no significant consequence\".",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cmvggevxrdzno?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Zelensky and Putin say truce largely holding as Ukraine and allies call for extension"
-    },
-    {
-      "blurb": "Troops near Sumy tell the BBC they won't hesitate to act if Russian forces appear to be preparing to attack.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cmd77n2q87qno?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "'We're on constant combat alert': Uneasy Christmas near Ukraine front line as ceasefire begins"
-    },
-    {
-      "blurb": "Reactivated fault challenges long-held assumptions and offers geologists rare look at how continental rifts form",
-      "covered_by": [
-        "Guardian"
-      ],
-      "link": "https://www.theguardian.com/science/2026/dec/23/a-37bn-year-old-continental-core-in-botswana-is-rewriting-plate-tectonics",
-      "tags": [],
-      "title": "A 3.7bn-year-old continental core in Botswana is rewriting plate tectonics"
-    }
-  ],
   "2026-12-26": [
     {
       "blurb": "A replacement flight was also delayed after a minor dent was detected on the aircraft's door.",
@@ -439,6 +377,74 @@
         "🌐 Big picture"
       ],
       "title": "Analysis: Vance and Rubio navigate 2028 election tightrope after Cuba attack"
+    }
+  ],
+  "2027-01-01": [
+    {
+      "blurb": "Among the changes ushering in the new year are smaller rebates for electric vehicles, the option of more childcare leave for working parents and higher...",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/new-rules-key-changes-jan-1-6740946",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "From ERP 2 to higher CPF contributions: What's changing in Singapore in 2027"
+    },
+    {
+      "blurb": "The theft of our personal information can leave us vulnerable long after a data breach, says cybersecurity expert Steven Ng.",
+      "covered_by": [
+        "CNA"
+      ],
+      "link": "https://www.channelnewsasia.com/commentary/cyberattack-bank-money-safe-data-breach-scams-6744481",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Commentary: Thinking of stashing cash under your mattress amid cyberattacks? You're worrying about the wrong thing"
+    },
+    {
+      "blurb": "Revamp will certainly have an impact on sales, building on other private car-related policy tweaks rolled out in 2026.",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/transport/motorists-eyeing-a-new-car-likely-need-to-re-do-sums-with-upcoming-coe-overhaul-tax-changes",
+      "tags": [
+        "💰 Your wallet",
+        "🇸🇬 SG life"
+      ],
+      "title": "Motorists eyeing a new car likely need to re-do sums with upcoming COE overhaul, tax changes"
+    },
+    {
+      "blurb": "Experts say the levies could disrupt North America's automotive sector - the second-largest in the world behind China.",
+      "covered_by": [
+        "BBC",
+        "Guardian"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cxr556j571y1o?at_medium=RSS&at_campaign=rss",
+      "tags": [
+        "🌐 Big picture"
+      ],
+      "title": "Trump raises US auto tariffs on Canada in trade war escalation"
+    },
+    {
+      "blurb": "The US president said he had been briefed on Israeli intelligence that Cuba could target his Florida estate - though Israel's former prime minister has denied...",
+      "covered_by": [
+        "BBC",
+        "Guardian"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/c6d99l5721g3o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Trump says US working to get stranded Americans out of Cuba"
+    },
+    {
+      "blurb": "The recovery of bodies \"is proving difficult\" because of extreme weather conditions, a minister has said.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "At least 60 dead after avalanche buries Kashmir village"
     }
   ]
 }
