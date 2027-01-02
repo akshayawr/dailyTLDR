@@ -1,68 +1,4 @@
 {
-  "2026-12-26": [
-    {
-      "blurb": "A replacement flight was also delayed after a minor dent was detected on the aircraft's door.",
-      "covered_by": [
-        "CNA",
-        "Straits Times"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/sia-flight-delhi-returns-singapore-due-landing-gear-door-issue-6736996",
-      "tags": [],
-      "title": "SIA flight to Delhi returns to Singapore due to landing gear door issue"
-    },
-    {
-      "blurb": "The toy had vanished a few weeks ago somewhere in Changi Airport or Jewel Changi Airport.",
-      "covered_by": [
-        "Straits Times"
-      ],
-      "link": "https://www.straitstimes.com/singapore/christmas-reunion-jasmin-lau-celebrates-return-of-sons-purple-penguin-plushie",
-      "tags": [
-        "🇸🇬 SG life"
-      ],
-      "title": "‘Christmas reunion’: Jasmin Lau celebrates return of son’s purple penguin plushie"
-    },
-    {
-      "blurb": "Two people who were nearby helped alert residents to the fire and assisted with evacuation efforts before firefighters arrived.",
-      "covered_by": [
-        "CNA"
-      ],
-      "link": "https://www.channelnewsasia.com/singapore/teban-gardens-fire-christmas-morning-scdf-6736896",
-      "tags": [
-        "💰 Your wallet",
-        "🇸🇬 SG life"
-      ],
-      "title": "120 evacuated from Teban Gardens HDB block after Christmas morning fire"
-    },
-    {
-      "blurb": "Kyiv Mayor Vitaly Klitschko reported explosions in the city, urging residents to shelter.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/cqlyyvv34eydo?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "Russia launches missile attack on Kyiv after Christmas ceasefire expires"
-    },
-    {
-      "blurb": "Trump has acknowledged that the legislation would \"likely cause a large-scale trade war, and worse\".",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/c9x22ny8pjpno?at_medium=RSS&at_campaign=rss",
-      "tags": [
-        "🌐 Big picture"
-      ],
-      "title": "China warns of global economic chaos over US chip law"
-    },
-    {
-      "blurb": "The northeast has been hardest hit, and more than 2,700 flights have been delayed and 400 cancelled so far.",
-      "covered_by": [
-        "BBC"
-      ],
-      "link": "https://www.bbc.co.uk/news/articles/ck055pjm7gyno?at_medium=RSS&at_campaign=rss",
-      "tags": [],
-      "title": "US storms leave thousands without power and travel disrupted on Christmas Day"
-    }
-  ],
   "2026-12-27": [
     {
       "blurb": "From shorter commutes to work and school to easier trips around Singapore, residents are looking forward to the convenience brought by the three new MRT...",
@@ -445,6 +381,67 @@
       "link": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
       "tags": [],
       "title": "At least 60 dead after avalanche buries Kashmir village"
+    }
+  ],
+  "2027-01-02": [
+    {
+      "blurb": "They will be allowed to depart China after fulfilling the relevant legal and regulatory requirements, the ministry said.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/singaporeans-detained-pyramid-scheme-china-guangxi-mfa-6744621",
+      "tags": [],
+      "title": "19 of 52 Singaporeans detained in China over suspected pyramid scheme have been released: MFA"
+    },
+    {
+      "blurb": "The centre said its core IT system is unaffected and the cyber incident is confined to the Mindlistic mental health platform.",
+      "covered_by": [
+        "CNA",
+        "Straits Times"
+      ],
+      "link": "https://www.channelnewsasia.com/singapore/singapore-counselling-centre-data-breach-mindlistic-incident-ransom-6745726",
+      "tags": [],
+      "title": "Singapore Counselling Centre reports data breach involving mental health platform Mindlistic, US$50,000 ransom demand"
+    },
+    {
+      "blurb": "Highlights in 2027 include revamped curricula and new diplomas such as NYP’s AI Robotics",
+      "covered_by": [
+        "Straits Times"
+      ],
+      "link": "https://www.straitstimes.com/singapore/polytechnic-open-houses-2027-highlights-to-look-out-for",
+      "tags": [
+        "🌐 Big picture",
+        "🎓 Students"
+      ],
+      "title": "Polytechnic open houses 2027: Highlights to look out for"
+    },
+    {
+      "blurb": "Local people were left to search for survivors on their own as mobile networks were down and roads blocked.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Kashmir villagers tell BBC they dug for avalanche survivors for days"
+    },
+    {
+      "blurb": "Agreement covers areas of country’s east where conflict has made it harder to contain deadly outbreak of Ebola",
+      "covered_by": [
+        "Guardian"
+      ],
+      "link": "https://www.theguardian.com/world/2027/jan/01/dr-congo-ceasefire-rebel-groups",
+      "tags": [],
+      "title": "DR Congo agrees one-month ‘humanitarian’ ceasefire with rebel groups"
+    },
+    {
+      "blurb": "BBC correspondent Will Grant sees inside the destroyed Cuban military facility and naval shipyard, days after a US strike.",
+      "covered_by": [
+        "BBC"
+      ],
+      "link": "https://www.bbc.co.uk/news/videos/c6pww7z5782ko?at_medium=RSS&at_campaign=rss",
+      "tags": [],
+      "title": "Inside Havana shipyard targeted by US strikes"
     }
   ]
 }
